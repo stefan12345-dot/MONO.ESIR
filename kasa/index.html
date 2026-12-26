@@ -84,8 +84,8 @@
    $("cart-total").textContent=MONO.money(total());
    $("broj-stavki").textContent=cart.items.reduce((s,x)=>s+x.qty,0)+" KOM.";
    $("cart-status").textContent=cart.items.length?cart.items.length+" STAVKI":"NOVA PRODAJA";
-   document.querySelectorAll("[data-index]").forEach(tr=>tr.onclick=()=>{selected=Number(tr.dataset.index);updateSelected();render();});
-   document.querySelectorAll("[data-remove]").forEach(b=>b.onclick=e=>{e.stopPropagation();const i=Number(b.dataset.remove);cart.items.splice(i,1);selected=null;render();updateSelected();});
+   document.querySelectorAll("[data-index]").forEach(tr=>tr.onclick=()=>{selected=Number(tr.dataset.index);render();});
+   document.querySelectorAll("[data-remove]").forEach(b=>b.onclick=e=>{e.stopPropagation();const i=Number(b.dataset.remove);cart.items.splice(i,1);selected=null;render();});
    updatePreview();
  }
  function renderProducts(){
