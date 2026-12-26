@@ -217,6 +217,7 @@
     });
 
     function prikaziProfil(src) {
+      const inicijali = profilInicijali.textContent;
       profilDugme.innerHTML = "";
       if (src) {
         const img = document.createElement("img");
@@ -224,7 +225,7 @@
         img.alt = "Profilna slika";
         profilDugme.appendChild(img);
       } else {
-        profilDugme.textContent = profilInicijali.textContent;
+        profilDugme.textContent = inicijali;
       }
     }
 
