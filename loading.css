@@ -1,28 +1,17 @@
-/* Plavi loading ring za MONO.ESIR */
-#mono-loading-overlay {
+/* Tanka plava traka za ucitavanje MONO.ESIR */
+#mono-loading-bar {
   position: fixed;
-  inset: 0;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 3px;
   z-index: 2147483647;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: rgba(255, 255, 255, .90);
+  opacity: 0;
+  pointer-events: none;
+  background: linear-gradient(90deg, #1d4ed8 0%, #3b82f6 55%, #93c5fd 100%);
+  box-shadow: 0 0 7px rgba(37, 99, 235, .85), 0 0 14px rgba(59, 130, 246, .55);
+  transform-origin: left center;
+  transition: width .22s ease, opacity .2s ease;
 }
-#mono-loading-overlay[hidden] { display: none !important; }
-#mono-loading-overlay .loader {
-  --d: 22px;
-  width: 4px;
-  height: 4px;
-  border-radius: 50%;
-  color: #2563eb;
-  box-shadow:
-    calc(1*var(--d)) calc(0*var(--d)) 0 0,
-    calc(.707*var(--d)) calc(.707*var(--d)) 0 1px,
-    calc(0*var(--d)) calc(1*var(--d)) 0 2px,
-    calc(-.707*var(--d)) calc(.707*var(--d)) 0 3px,
-    calc(-1*var(--d)) calc(0*var(--d)) 0 4px,
-    calc(-.707*var(--d)) calc(-.707*var(--d)) 0 5px,
-    calc(0*var(--d)) calc(-1*var(--d)) 0 6px;
-  animation: mono-loader-spin 1s infinite steps(8);
-}
-@keyframes mono-loader-spin { 100% { transform: rotate(1turn); } }
+#mono-loading-bar.active { opacity: 1; }
+#mono-loading-bar.complete { width: 100% !important; opacity: 0; transition: width .18s ease, opacity .3s ease .15s; }
