@@ -145,7 +145,7 @@ td.num,th.num{text-align:right}
 .kasa-screen .page-title{margin-bottom:14px;align-items:center}
 .kasa-screen .page-title h1{font-size:26px}
 .kasa-screen .page-title p{margin-top:4px;font-size:13px}
-.kasa-screen .pos-layout{grid-template-columns:minmax(0,1.2fr) minmax(360px,.88fr);gap:14px;height:calc(100vh - 180px);min-height:480px;align-items:stretch}
+.kasa-screen .pos-layout{grid-template-columns:minmax(0,1.2fr) minmax(360px,.88fr);gap:14px;height:calc(100vh - 205px);min-height:480px;align-items:stretch}
 .kasa-screen .cart-area{min-height:0;gap:12px;grid-template-rows:minmax(0,1fr) auto}
 .kasa-screen .cart-area:first-child>.panel:last-child{min-height:0;display:flex;flex-direction:column;padding:15px}
 .kasa-screen .cart-area:first-child>.panel:last-child .catalog-toolbar{margin-bottom:10px;align-items:center}
@@ -159,7 +159,7 @@ td.num,th.num{text-align:right}
 .kasa-screen .field input,.kasa-screen .field select,.kasa-screen .control-input{min-height:38px;height:38px}
 .kasa-screen .cart-area:last-child>.panel:first-child{min-height:0;padding:15px}
 .kasa-screen .cart-area:last-child>.panel:first-child .panel-heading{margin-bottom:8px}
-.kasa-screen .cart-area:last-child>.panel:first-child .table-wrap{max-height:145px;overflow:auto}
+.kasa-screen .cart-area:last-child>.panel:first-child .table-wrap{max-height:100px;overflow:auto}
 .kasa-screen .cart-area:last-child>.panel:first-child th,.kasa-screen .cart-area:last-child>.panel:first-child td{padding:8px 7px}
 .kasa-screen .cart-area:last-child>.panel:first-child .empty{padding:20px 8px!important}
 .kasa-screen .cart-total{margin-top:8px;padding-top:9px}
