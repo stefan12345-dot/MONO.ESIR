@@ -240,35 +240,36 @@ header h2 {
 <main class="main">
 <div class="grupa">
 <label for="ime-prezime">Ime i prezime vlasnika</label>
-<input id="ime-prezime" type="text"/>
+<input id="ime-prezime" type="text" autocomplete="name" maxlength="120" required/>
 </div>
 <div class="grupa">
 <label for="pib">Poreski identifikacioni broj *PIB*</label>
-<input id="pib" type="number"/>
+<input id="pib" type="text" inputmode="numeric" maxlength="9" autocomplete="off" required/>
 </div>
 <div class="grupa">
 <label for="korisničko-ime">Korisničko ime</label>
-<input id="korisničko-ime" type="text"/>
+<input id="korisničko-ime" type="text" autocomplete="username" maxlength="32" required/>
 </div>
 <div class="grupa">
 <label for="lozinka">Lozinka</label>
-<input id="lozinka" type="password"/>
+<input id="lozinka" type="password" autocomplete="new-password" minlength="10" maxlength="128" required/>
 </div>
 <div class="grupa">
 <label for="naziv-firme">Naziv firme</label>
-<input id="naziv-firme" type="text"/>
+<input id="naziv-firme" type="text" autocomplete="organization" maxlength="160" required/>
 </div>
 <div class="grupa">
 <label for="mesto">Mesto firme</label>
 <div class="pretraga-mesta">
-<input aria-autocomplete="list" aria-controls="predlozi-mesta" aria-expanded="false" autocomplete="off" id="mesto" name="mesto" placeholder="Počni da kucaš mesto..." role="combobox" type="text"/>
+<input aria-autocomplete="list" aria-controls="predlozi-mesta" aria-expanded="false" autocomplete="off" id="mesto" name="mesto" placeholder="Počni da kucaš mesto..." role="combobox" type="text" maxlength="120" required/>
 <div class="predlozi-mesta" hidden="" id="predlozi-mesta" role="listbox"></div>
 </div>
 </div>
 <div class="grupa">
-            Dvofaktorska autentifikacija: <button type="button">Aktiviraj</button>
+            Dvofaktorska autentifikacija: <button type="button" id="dvofaktorska-dugme">Aktiviraj</button>
 </div>
-<button type="button">Završi registraciju</button>
+<div id="poruka-registracije" role="status" aria-live="polite" style="grid-column:1/-1;min-height:20px;font-size:13px;"></div>
+<button type="button" id="zavrsi-registraciju">Završi registraciju</button>
 </main>
 
 <script>
@@ -356,6 +357,76 @@ header h2 {
     document.addEventListener('click', e => {
         if (!e.target.closest('.pretraga-mesta')) zatvoriListu();
     });
+})();
+</script>
+<script>
+(() => {
+  const polja = {
+    ownerName: document.getElementById("ime-prezime"),
+    pib: document.getElementById("pib"),
+    username: document.getElementById("korisničko-ime"),
+    password: document.getElementById("lozinka"),
+    companyName: document.getElementById("naziv-firme"),
+    settlement: document.getElementById("mesto")
+  };
+  const dugme = document.getElementById("zavrsi-registraciju");
+  const poruka = document.getElementById("poruka-registracije");
+  const dvofaktorska = document.getElementById("dvofaktorska-dugme");
+
+  function prikaziPoruku(tekst, greska = false) {
+    poruka.textContent = tekst;
+    poruka.style.color = greska ? "#b91c1c" : "#166534";
+  }
+
+  dvofaktorska.addEventListener("click", () => {
+    prikaziPoruku("Dvofaktorska autentifikacija još nije dostupna. Potrebno je povezati servis za slanje koda.", true);
+  });
+
+  dugme.addEventListener("click", async () => {
+    const podaci = Object.fromEntries(Object.entries(polja).map(([kljuc, polje]) => [kljuc, polje.value.trim()]));
+    podaci.password = polja.password.value;
+
+    for (const [kljuc, polje] of Object.entries(polja)) {
+      if (!polje.value.trim()) {
+        polje.focus();
+        prikaziPoruku("Popunite sva polja za registraciju.", true);
+        return;
+      }
+    }
+    if (!/^\\d{9}$/.test(podaci.pib)) {
+      polja.pib.focus();
+      prikaziPoruku("PIB mora da sadrži tačno 9 cifara.", true);
+      return;
+    }
+    if (podaci.password.length < 10) {
+      polja.password.focus();
+      prikaziPoruku("Lozinka mora imati najmanje 10 karaktera.", true);
+      return;
+    }
+
+    dugme.disabled = true;
+    dugme.textContent = "Registracija...";
+    prikaziPoruku("");
+
+    try {
+      const odgovor = await fetch("/api/auth/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "same-origin",
+        body: JSON.stringify(podaci)
+      });
+      const rezultat = await odgovor.json();
+      if (!odgovor.ok) throw new Error(rezultat.error || "Registracija nije uspela.");
+
+      prikaziPoruku("Registracija je uspešno završena. Sada možete da se prijavite.");
+      dugme.textContent = "Registrovano";
+      setTimeout(() => { window.location.href = "/"; }, 1800);
+    } catch (greska) {
+      prikaziPoruku(greska.message || "Došlo je do greške. Pokušajte ponovo.", true);
+      dugme.disabled = false;
+      dugme.textContent = "Završi registraciju";
+    }
+  });
 })();
 </script>
 </body>
