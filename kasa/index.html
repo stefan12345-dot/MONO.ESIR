@@ -33,17 +33,8 @@
   </section>
 
   <section class="kasa-payment">
-    <div class="receipt-preview">
-      <div class="preview-heading"><span class="kasa-eyebrow">PREGLED RAČUNA</span><span class="preview-live">UŽIVO</span></div>
-      <div class="thermal-preview" aria-label="Pregled termalnog računa"><article class="thermal-paper">
-<div class="thermal-watermark">PREGLED · NIJE FISKALNI RAČUN</div>
-<header class="thermal-company"><strong id="preview-company">NAZIV FIRME</strong><span id="preview-address">Mesto poslovanja</span><span>PIB: <b id="preview-pib">—</b></span><span>Prodavac: <b id="preview-owner">—</b></span></header>
-<div class="thermal-divider"></div><div class="thermal-center thermal-doc-title">PROMET - PRODAJA</div>
-<div class="thermal-meta"><span>Broj računa:</span><b id="preview-invoice-no">—</b></div><div class="thermal-meta"><span>Datum:</span><b id="preview-date">—</b></div><div class="thermal-meta"><span>Vreme:</span><b id="preview-time">—</b></div><div class="thermal-meta"><span>Vrsta prometa:</span><b id="preview-traffic">Promet</b></div><div class="thermal-meta"><span>Vrsta računa:</span><b id="preview-type">Prodaja</b></div>
-<div class="thermal-divider"></div><div class="thermal-items-head"><span>ARTIKAL</span><span>KOL.</span><span>CENA</span><span>IZNOS</span></div><div id="preview-lines" class="thermal-items"><div class="thermal-empty">Račun je trenutno prazan.</div></div>
-<div class="thermal-divider"></div><div class="thermal-total-row"><span>UKUPNO ZA NAPLATU</span><strong id="preview-total">0,00 RSD</strong></div><div class="thermal-divider"></div><div class="thermal-center thermal-refund-title">PODACI ZA REFUNDACIJU</div><div id="refund-qr" class="thermal-qr"><span>QR KOD</span></div><div class="thermal-center thermal-ref-label">REFERENTNI BROJ</div><strong id="refund-reference" class="thermal-ref">—</strong><div class="thermal-center thermal-small">Broj je moguće uneti i ručno.</div><div class="thermal-divider"></div><div class="thermal-center thermal-small">HVALA NA POSETI</div><div class="thermal-center thermal-small">MONO.ESIR · PROBNI PRIKAZ</div></article></div>
-    </div>
-    <div class="payment-actions">
+    <div class="fiscal-status-panel"><div class="preview-heading"><span class="kasa-eyebrow">FISKALNI DOKUMENT</span><span class="fiscal-state">ČEKA IZDAVANJE</span></div><div class="fiscal-status-content"><div class="fiscal-status-icon">▤</div><h2>Fiskalni račun još nije izdat</h2><p>Poreska uprava dobija račun tek kada završite naplatu i pošaljete zahtev za fiskalizaciju.</p><p class="fiscal-status-note">Ne prikazujemo izmišljeni broj računa, QR kod niti simulirani žurnal. Nakon fiskalizacije prikazuje se originalni žurnal koji vrati FiskalAPI.</p></div></div>
+        <div class="payment-actions">
       <span class="kasa-eyebrow">ZAVRŠI PRODAJU</span>
       <button class="pay-tile cash" data-method="Gotovina" type="button"><span>▣</span> GOTOVINA</button>
       <button class="pay-tile card" data-method="Kartica" type="button"><span>▤</span> KARTICE</button>
@@ -69,19 +60,6 @@
  let cart={id:crypto.randomUUID(),refundReference:makeReference(),items:[],promet:"Promet",racun:"Prodaja",createdAt:new Date().toISOString()},selected=null,products=[];
  const qty=$("qty-value");
  const total=()=>cart.items.reduce((s,x)=>s+x.price*x.qty,0);
- function updatePreview(){
- const user=MONO.getUser()||{},now=new Date(cart.createdAt||Date.now());
- $("preview-company").textContent=user.companyName||"NAZIV FIRME NIJE PODEŠEN";
- $("preview-address").textContent=user.settlement||"Mesto poslovanja nije uneto";
- $("preview-pib").textContent=user.pib||"—";$("preview-owner").textContent=user.ownerName||"—";
- $("preview-invoice-no").textContent="NEF-"+now.toISOString().replace(/[-:.TZ]/g,"").slice(0,14);
- $("preview-date").textContent=now.toLocaleDateString("sr-RS");
- $("preview-time").textContent=now.toLocaleTimeString("sr-RS",{hour:"2-digit",minute:"2-digit",second:"2-digit"});
- $("preview-traffic").textContent=cart.promet||$("vrsta-prometa").value;$("preview-type").textContent=cart.racun||$("vrsta-racuna").value;
- $("preview-lines").innerHTML=cart.items.length?cart.items.map(x=>'<div class="thermal-item"><span class="thermal-item-name">'+MONO.escapeHtml(x.name)+'</span><span>'+String(x.qty).replace(".",",")+'</span><span>'+MONO.money(x.price).replace(" RSD","")+'</span><b>'+MONO.money(x.price*x.qty).replace(" RSD","")+'</b></div>').join(""):'<div class="thermal-empty">Nema dodatih artikala.</div>';
- $("preview-total").textContent=MONO.money(total());$("refund-reference").textContent=cart.refundReference;
- const qr=$("refund-qr");qr.innerHTML="";if(window.QRCode)new QRCode(qr,{text:cart.refundReference,width:100,height:100,colorDark:"#111111",colorLight:"#ffffff",correctLevel:QRCode.CorrectLevel.M});else qr.textContent="QR nije dostupan";
- }
  function render(){
    $("cart-rows").innerHTML=cart.items.length?cart.items.map((x,i)=>'<tr data-index="'+i+'" class="'+(selected===i?'chosen':'')+'"><td><strong>'+MONO.escapeHtml(x.name)+'</strong><small>'+MONO.money(x.price)+'</small></td><td>'+String(x.qty).replace(".",",")+'</td><td class="num"><strong>'+MONO.money(x.price*x.qty)+'</strong></td><td><button class="remove-line" data-remove="'+i+'" aria-label="Ukloni stavku">×</button></td></tr>').join(""):'<tr><td colspan="4" class="empty">Korpa je prazna.<br>Izaberite artikal sa desne strane.</td></tr>';
    $("cart-total").textContent=MONO.money(total());
@@ -89,7 +67,7 @@
    $("cart-status").textContent=cart.items.length?cart.items.length+" STAVKI":"NOVA PRODAJA";
    document.querySelectorAll("[data-index]").forEach(tr=>tr.onclick=()=>{selected=Number(tr.dataset.index);render();});
    document.querySelectorAll("[data-remove]").forEach(b=>b.onclick=e=>{e.stopPropagation();const i=Number(b.dataset.remove);cart.items.splice(i,1);selected=null;render();});
-   updatePreview();
+   
  }
  function renderProducts(){
    const q=$("product-search").value.trim().toLocaleLowerCase("sr");
@@ -111,8 +89,8 @@
    location.href="/naplati/?id="+encodeURIComponent(cart.id)+(method?"&method="+encodeURIComponent(method):"");
  }
  $("product-search").oninput=renderProducts;
- $("vrsta-prometa").onchange=e=>{cart.promet=e.target.value;updatePreview();};
- $("vrsta-racuna").onchange=e=>{cart.racun=e.target.value;updatePreview();};
+ $("vrsta-prometa").onchange=e=>{cart.promet=e.target.value;};
+ $("vrsta-racuna").onchange=e=>{cart.racun=e.target.value;};
  $("qty-minus").onclick=()=>{if(selected===null)return;cart.items[selected].qty=Math.max(.001,cart.items[selected].qty-1);render();};
  $("qty-plus").onclick=()=>{if(selected===null)return;cart.items[selected].qty+=1;render();};
  $("apply-qty").onclick=()=>{if(selected===null)return alert("Prvo izaberite stavku u računu.");const n=Number(qty.value.replace(",","."));if(!Number.isFinite(n)||n<=0)return alert("Unesite količinu veću od nule.");cart.items[selected].qty=n;render();};
