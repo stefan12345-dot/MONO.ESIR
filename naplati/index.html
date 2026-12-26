@@ -34,10 +34,19 @@ $("book-receipt").onclick=async()=>{
    const fiscal=result.receipt||{};
    const company=MONO.getUser()||{};
    const invoice={company,number:fiscal.brojRacuna||"TEST-RAČUN",date:fiscal.sdcDateTime||new Date().toISOString(),cart,payments,subtotal:subtotal(),discount:discount(),due:due(),note:$("note").value.trim(),fiscal,mode:result.mode||"test"};
-   const qr=fiscal.qrKod||"";
-   const qrSource=qr.startsWith("data:image/")?qr:(qr?"data:image/png;base64,"+qr:"");
+   const qrValue=fiscal.qrKod??fiscal.qrCode??fiscal.qr??fiscal.data?.qrKod??fiscal.racun?.qrKod??"";
+   function fiscalQrSource(value){
+     if(value&&typeof value==="object")value=value.dataUri||value.dataURL||value.base64||value.data||value.url||"";
+     if(typeof value!=="string")return "";
+     const raw=value.trim();if(!raw)return "";
+     if(raw.startsWith("data:image/")||/^https:\/\//i.test(raw))return raw;
+     const clean=raw.replace(/^base64,/i,"").replace(/\s+/g,"");
+     const mime=clean.startsWith("iVBOR")?"image/png":clean.startsWith("R0lGOD")?"image/gif":clean.startsWith("/9j/")?"image/jpeg":"image/png";
+     return "data:"+mime+";base64,"+clean;
+   }
+   const qrSource=fiscalQrSource(qrValue);
    const journal=typeof fiscal.zurnal==="string"?fiscal.zurnal.trim():"";
-   $("receipt").innerHTML='<article class="fiscal-paper"><div class="fiscal-original-label">ORIGINALNI ŽURNAL FISKALAPI-JA · '+(result.mode==="test"?"TEST OKRUŽENJE":"LIVE")+'</div>'+(journal?'<pre class="fiscal-original-journal">'+MONO.escapeHtml(journal)+'</pre>':'<div class="fiscal-no-journal">FiskalAPI je prihvatio zahtev, ali nije vratio tekstualni žurnal. Nemojte štampati zamenski račun. Broj računa: '+MONO.escapeHtml(fiscal.brojRacuna||"nije dostupan")+'</div>')+(qrSource?'<div class="fiscal-original-qr"><img alt="QR kod koji je vratio FiskalAPI" src="'+qrSource+'"></div>':"")+(fiscal.verifikacija?'<div class="fiscal-original-link"><a href="'+MONO.escapeHtml(fiscal.verifikacija)+'" target="_blank" rel="noopener">Provera računa</a></div>':"")+'</article>';
+   $("receipt").innerHTML='<article class="fiscal-paper"><div class="fiscal-original-label">ORIGINALNI ŽURNAL FISKALAPI-JA · '+(result.mode==="test"?"TEST OKRUŽENJE":"LIVE")+'</div>'+(journal?'<pre class="fiscal-original-journal">'+MONO.escapeHtml(journal)+'</pre>':'<div class="fiscal-no-journal">FiskalAPI je prihvatio zahtev, ali nije vratio tekstualni žurnal. Nemojte štampati zamenski račun. Broj računa: '+MONO.escapeHtml(fiscal.brojRacuna||"nije dostupan")+'</div>')+(qrSource?'<div class="fiscal-original-qr"><img alt="QR kod za proveru fiskalnog računa" src="'+MONO.escapeHtml(qrSource)+'"></div>':"")+(fiscal.verifikacija?'<div class="fiscal-original-link"><a href="'+MONO.escapeHtml(fiscal.verifikacija)+'" target="_blank" rel="noopener">Provera računa</a></div>':"")+'</article>';
    const done=MONO.getCarts();delete done[cart.id];MONO.saveCarts(done);
    const old=JSON.parse(localStorage.getItem("mono_completed_"+MONO.userKey())||"[]");old.push(invoice);localStorage.setItem("mono_completed_"+MONO.userKey(),JSON.stringify(old));
    button.textContent="Fiskalizovano u test režimu";
