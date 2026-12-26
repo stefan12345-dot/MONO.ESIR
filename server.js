@@ -254,6 +254,92 @@ app.post("/api/auth/logout", (_req, res) => {
   return res.json({ ok: true });
 });
 
+
+async function fiskalApiFetch(path, options = {}) {
+  const key = process.env.FISKALAPI_API_KEY;
+  if (!key) throw new Error("FISKALAPI_NOT_CONFIGURED");
+  if (!key.startsWith("fapi_test_")) throw new Error("FISKALAPI_TEST_KEY_REQUIRED");
+  const response = await fetch("https://api.fiskalapi.rs" + path, {
+    ...options,
+    headers: {
+      Authorization: `Bearer ${key}`,
+      "Content-Type": "application/json",
+      ...(options.headers || {})
+    },
+    signal: AbortSignal.timeout(25000)
+  });
+  const raw = await response.text();
+  let data;
+  try { data = raw ? JSON.parse(raw) : {}; } catch { data = { message: raw.slice(0, 1000) }; }
+  if (!response.ok) {
+    const error = new Error(data.error || data.message || `FiskalAPI greška (${response.status})`);
+    error.status = response.status;
+    error.details = data;
+    throw error;
+  }
+  return data;
+}
+
+app.get("/api/fiskal/status", async (req, res) => {
+  try {
+    if (!readSession(req)) return jsonError(res, 401, "Niste prijavljeni.");
+    const data = await fiskalApiFetch("/api/status");
+    return res.json(data);
+  } catch (error) {
+    if (error.message === "FISKALAPI_NOT_CONFIGURED") return jsonError(res, 503, "Administrator još nije podesio FISKALAPI_API_KEY.");
+    if (error.message === "FISKALAPI_TEST_KEY_REQUIRED") return jsonError(res, 503, "MONO.ESIR trenutno prihvata samo fapi_test_ ključ. Live ključevi su blokirani.");
+    return res.status(error.status || 502).json({ error: error.message || "FiskalAPI trenutno nije dostupan.", details: error.details || null });
+  }
+});
+
+app.post("/api/fiskal/receipt", async (req, res) => {
+  try {
+    if (!readSession(req)) return jsonError(res, 401, "Niste prijavljeni.");
+    const { cart, payments, training = false } = req.body || {};
+    if (!cart || !Array.isArray(cart.items) || !cart.items.length) return jsonError(res, 400, "Račun nema stavke.");
+    if (!Array.isArray(payments) || !payments.length) return jsonError(res, 400, "Nedostaju načini plaćanja.");
+    const items = cart.items.map(item => {
+      const name = String(item.name || "").trim();
+      const quantity = Number(item.qty);
+      const unitPrice = Number(item.price);
+      const label = String(item.taxLabel || "").trim();
+      if (!name || name.length > 200 || !Number.isFinite(quantity) || quantity <= 0 || !Number.isFinite(unitPrice) || unitPrice <= 0 || !label) {
+        throw new Error("Svaki artikal mora imati naziv, količinu, cenu veću od nule i poresku oznaku iz FiskalAPI statusa.");
+      }
+      return { name, quantity, unitPrice, totalAmount: Math.round(quantity * unitPrice * 100) / 100, labels: [label] };
+    });
+    const paymentNames = {
+      "Gotovina": "Cash", "Kartica": "Card", "Ček": "Check",
+      "IPS - instant plaćanje": "MobileMoney", "IPS": "MobileMoney",
+      "Vaučer": "Voucher", "Poklon kartica": "Voucher"
+    };
+    const normalizedPayments = payments.map(p => ({
+      paymentType: paymentNames[p.method] || "Other",
+      amount: Math.round(Number(p.amount) * 100) / 100
+    }));
+    if (normalizedPayments.some(p => !Number.isFinite(p.amount) || p.amount < 0)) return jsonError(res, 400, "Iznos načina plaćanja nije ispravan.");
+    const total = items.reduce((sum, item) => sum + item.totalAmount, 0);
+    const paid = normalizedPayments.reduce((sum, payment) => sum + payment.amount, 0);
+    if (Math.abs(total - paid) > 0.01) return jsonError(res, 400, "Zbir plaćanja mora biti jednak zbiru stavki. Popust prvo rasporedite na stavke.");
+    const transactionId = String(cart.id || "").replace(/[^a-zA-Z0-9._-]/g, "").slice(0, 80);
+    if (!transactionId) return jsonError(res, 400, "Nedostaje jedinstveni ID transakcije.");
+    const payload = {
+      transactionId,
+      payments: normalizedPayments,
+      items,
+      cashier: String(req.body.cashier || "").slice(0, 50) || undefined
+    };
+    const endpoint = training ? "/api/racuni/obuka" : "/api/racuni";
+    const data = await fiskalApiFetch(endpoint, { method: "POST", body: JSON.stringify(payload) });
+    return res.json({ ok: true, mode: data.mode || "test", receipt: data });
+  } catch (error) {
+    if (error.message === "FISKALAPI_NOT_CONFIGURED") return jsonError(res, 503, "FiskalAPI test ključ nije podešen na serveru.");
+    if (error.message === "FISKALAPI_TEST_KEY_REQUIRED") return jsonError(res, 503, "Potreban je test ključ koji počinje sa fapi_test_.");
+    if (error.status) return res.status(error.status).json({ error: error.message, details: error.details || null });
+    return jsonError(res, 400, error.message || "Račun nije moguće poslati.");
+  }
+});
+
 app.use("/api", (_req, res) => jsonError(res, 404, "API ruta nije pronađena."));
 app.use(express.static(process.cwd(), { extensions: ["html"] }));
 
