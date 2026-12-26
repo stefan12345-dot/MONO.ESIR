@@ -186,7 +186,7 @@ app.post("/api/auth/login", async (req, res) => {
 
     const database = await getDatabase();
     const result = await database.execute({
-      sql: "SELECT id, owner_name, username, password_hash, password_salt, company_name, settlement FROM users WHERE username = ? LIMIT 1",
+      sql: "SELECT id, owner_name, pib, username, password_hash, password_salt, company_name, settlement FROM users WHERE username = ? LIMIT 1",
       args: [username]
     });
     if (!result.rows.length) return jsonError(res, 401, "Pogrešno korisničko ime ili lozinka.");
@@ -204,6 +204,7 @@ app.post("/api/auth/login", async (req, res) => {
       ok: true,
       user: {
         ownerName: user.owner_name,
+        pib: user.pib,
         username: user.username,
         companyName: user.company_name,
         settlement: user.settlement
@@ -228,7 +229,7 @@ app.get("/api/auth/me", async (req, res) => {
     if (!userId) return jsonError(res, 401, "Niste prijavljeni.");
     const database = await getDatabase();
     const result = await database.execute({
-      sql: "SELECT owner_name, username, company_name, settlement FROM users WHERE id = ? LIMIT 1",
+      sql: "SELECT owner_name, pib, username, company_name, settlement FROM users WHERE id = ? LIMIT 1",
       args: [userId]
     });
     if (!result.rows.length) return jsonError(res, 401, "Sesija više nije važeća.");
@@ -236,6 +237,7 @@ app.get("/api/auth/me", async (req, res) => {
     return res.json({
       user: {
         ownerName: user.owner_name,
+        pib: user.pib,
         username: user.username,
         companyName: user.company_name,
         settlement: user.settlement
