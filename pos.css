@@ -169,7 +169,7 @@ td.num,th.num{text-align:right}
 .kasa-screen .numpad-panel{position:static;padding:12px 14px}
 .kasa-screen .numpad-panel .panel-heading{margin-bottom:5px!important}
 .kasa-screen .numpad-panel>p{display:none}
-.kasa-screen .numpad-panel .field{display:none}
+.kasa-screen .numpad-panel .field{display:grid;margin-bottom:5px}.kasa-screen .numpad-panel .field label{font-size:11px}.kasa-screen .numpad-panel .field input{height:34px;min-height:34px}
 .kasa-screen .numpad{grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;margin-top:8px}
 .kasa-screen .numpad button{min-height:34px;height:34px;border-radius:6px;font-size:15px}
 .kasa-screen .numpad .wide{grid-column:span 2}
