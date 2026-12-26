@@ -95,12 +95,12 @@
    const q=$("product-search").value.trim().toLocaleLowerCase("sr");
    const filtered=products.filter(p=>(p.name+" "+(p.code||"")).toLocaleLowerCase("sr").includes(q));
    $("catalog-count").textContent=filtered.length+" ARTIKALA";
-   $("product-grid").innerHTML=filtered.length?filtered.map((p,i)=>'<button class="product-tile kasa-product-tile tile-'+(i%6)+'" data-product="'+MONO.escapeHtml(p.id)+'"><span class="tile-mark">'+String(p.name||"?").trim().charAt(0).toLocaleUpperCase("sr")+'</span><strong>'+MONO.escapeHtml(p.name)+'</strong><b>'+MONO.money(p.price)+'</b>'+(p.code?'<small>'+MONO.escapeHtml(p.code)+'</small>':'')+'</button>').join(""):'<div class="empty">Nema artikala koji odgovaraju pretrazi.</div>';
+   $("product-grid").innerHTML=filtered.length?filtered.map((p,i)=>'<button class="product-tile kasa-product-tile tile-'+(i%6)+'" data-product="'+MONO.escapeHtml(p.id)+'"><span class="tile-mark">'+String(p.name||"?").trim().charAt(0).toLocaleUpperCase("sr")+'</span><strong>'+MONO.escapeHtml(p.name)+'</strong><b>'+MONO.money(p.price)+'</b>'+(p.taxLabel?'<small>PORESKA: '+MONO.escapeHtml(p.taxLabel)+'</small>':'<small>PORESKA NIJE PODEŠENA</small>')+(p.code?'<small>'+MONO.escapeHtml(p.code)+'</small>':'')+'</button>').join(""):'<div class="empty">Nema artikala koji odgovaraju pretrazi.</div>';
    document.querySelectorAll("[data-product]").forEach(b=>b.onclick=()=>{
      const p=products.find(x=>x.id===b.dataset.product);if(!p)return;
      const found=cart.items.find(x=>x.productId===p.id);
      if(found){found.qty+=1;selected=cart.items.indexOf(found);}
-     else{cart.items.push({productId:p.id,name:p.name,price:Number(p.price),qty:1});selected=cart.items.length-1;}
+     else{cart.items.push({productId:p.id,name:p.name,price:Number(p.price),qty:1,taxLabel:p.taxLabel||""});selected=cart.items.length-1;}
      render();
    });
  }
