@@ -19,8 +19,59 @@
     <label for="lozinka">Lozinka</label>
     <input type="password" id="lozinka">
   </div>
-  <button type="submit" class="prijava-dugme">Prijava</button>
+  <button type="button" class="prijava-dugme" id="prijava-dugme">Prijava</button>
+  <div id="poruka-prijave" role="status" aria-live="polite" style="margin-top:12px;max-width:360px;font-size:13px;"></div>
 </div>
 <a href="/registracija/">Registruj se</a>
+<script>
+(() => {
+  const dugme = document.getElementById("prijava-dugme");
+  const poruka = document.getElementById("poruka-prijave");
+  const korisnickoIme = document.getElementById("korisničko-ime");
+  const lozinka = document.getElementById("lozinka");
+
+  function prikaziPoruku(tekst, greska = false) {
+    poruka.textContent = tekst;
+    poruka.style.color = greska ? "#b91c1c" : "#166534";
+  }
+
+  async function prijaviSe() {
+    const username = korisnickoIme.value.trim();
+    const password = lozinka.value;
+    if (!username || !password) {
+      prikaziPoruku("Unesite korisničko ime i lozinku.", true);
+      return;
+    }
+
+    dugme.disabled = true;
+    dugme.textContent = "Prijavljivanje...";
+    prikaziPoruku("");
+
+    try {
+      const odgovor = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "same-origin",
+        body: JSON.stringify({ username, password })
+      });
+      const podaci = await odgovor.json();
+      if (!odgovor.ok) throw new Error(podaci.error || "Prijava nije uspela.");
+
+      prikaziPoruku("Uspešno ste prijavljeni. Dobro došli, " + podaci.user.ownerName + ".");
+      lozinka.value = "";
+    } catch (greska) {
+      prikaziPoruku(greska.message || "Došlo je do greške. Pokušajte ponovo.", true);
+    } finally {
+      dugme.disabled = false;
+      dugme.textContent = "Prijava";
+    }
+  }
+
+  dugme.addEventListener("click", prijaviSe);
+  [korisnickoIme, lozinka].forEach(polje => polje.addEventListener("keydown", e => {
+    if (e.key === "Enter") prijaviSe();
+  }));
+})();
+</script>
 </body>
 </html>
