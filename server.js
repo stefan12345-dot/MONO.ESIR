@@ -341,7 +341,7 @@ app.post("/api/fiskal/receipt", async (req, res) => {
     if (!transactionId) return jsonError(res, 400, "Nedostaje jedinstveni ID transakcije.");
     const payload = {
       transactionId,
-      payments: normalizedPayments,
+      ...paymentPayload,
       items,
       cashier: String(req.body.cashier || "").slice(0, 50) || undefined
     };
