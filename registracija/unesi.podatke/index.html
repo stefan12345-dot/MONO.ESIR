@@ -393,7 +393,7 @@ header h2 {
         return;
       }
     }
-    if (!/^\\d{9}$/.test(podaci.pib)) {
+    if (!/^\d{9}$/.test(podaci.pib)) {
       polja.pib.focus();
       prikaziPoruku("PIB mora da sadrži tačno 9 cifara.", true);
       return;
