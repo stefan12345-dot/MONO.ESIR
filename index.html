@@ -7,12 +7,63 @@
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="/loading.css">
 <link rel="icon" href="favikon.svg">
+<style>
+  .login {
+    position: relative;
+  }
+
+  .login-loading {
+    position: absolute;
+    inset: 0;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(15, 23, 42, .58);
+    border-radius: inherit;
+  }
+
+  .login-loading[hidden] {
+    display: none !important;
+  }
+
+  .login-loading .loader {
+    width: 60px;
+    aspect-ratio: 1;
+    border: 15px solid #ddd;
+    border-radius: 50%;
+    position: relative;
+    transform: rotate(45deg);
+  }
+
+  .login-loading .loader::before {
+    content: "";
+    position: absolute;
+    inset: -15px;
+    border-radius: 50%;
+    border: 15px solid #514b82;
+    animation: mono-login-loader 2s infinite linear;
+  }
+
+  @keyframes mono-login-loader {
+    0% { clip-path: polygon(50% 50%,0 0,0 0,0 0,0 0,0 0); }
+    25% { clip-path: polygon(50% 50%,0 0,100% 0,100% 0,100% 0,100% 0); }
+    50% { clip-path: polygon(50% 50%,0 0,100% 0,100% 100%,100% 100%,100% 100%); }
+    75% { clip-path: polygon(50% 50%,0 0,100% 0,100% 100%,0 100%,0 100%); }
+    100% { clip-path: polygon(50% 50%,0 0,100% 0,100% 100%,0 100%,0 0); }
+  }
+
+  .prijava-dugme:disabled {
+    cursor: wait;
+    opacity: .7;
+  }
+</style>
 </head>
 <body>
 <div id="mono-loading-bar" aria-hidden="true"></div>
 <img src="logo.svg" alt="Mono ESIR" class="logo">
 <p>Mono ESIR za sve vrste trgovine.</p>
-<div class="login">
+<div class="login">\n  <div class="login-loading" id="login-loading" hidden role="status" aria-label="Provera podataka"><div class="loader" aria-hidden="true"></div></div>
   <div class="grupa">
     <label for="korisničko-ime">Korisničko ime</label>
     <input type="text" id="korisničko-ime">
@@ -30,7 +81,7 @@
   const dugme = document.getElementById("prijava-dugme");
   const poruka = document.getElementById("poruka-prijave");
   const korisnickoIme = document.getElementById("korisničko-ime");
-  const lozinka = document.getElementById("lozinka");
+  const lozinka = document.getElementById("lozinka");\n  const loginLoading = document.getElementById("login-loading");
 
   function prikaziPoruku(tekst, greska = false) {
     poruka.textContent = tekst;
