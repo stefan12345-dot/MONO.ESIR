@@ -1,27 +1,49 @@
 (() => {
-  const MIN_LOADING_TIME = 700;
-  const overlay = document.getElementById("mono-loading-overlay");
-  if (!overlay) return;
-  let shownAt = Date.now();
-  let hideTimer = null;
+  const bar = document.getElementById("mono-loading-bar");
+  if (!bar) return;
+
+  let progress = 0;
+  let progressTimer = null;
+  let finishTimer = null;
 
   function showLoading() {
-    clearTimeout(hideTimer);
-    shownAt = Date.now();
-    overlay.hidden = false;
+    clearInterval(progressTimer);
+    clearTimeout(finishTimer);
+    progress = 8;
+    bar.classList.remove("complete");
+    bar.style.width = progress + "%";
+    bar.classList.add("active");
+
+    progressTimer = setInterval(() => {
+      if (progress < 90) {
+        progress += Math.max(1, (90 - progress) * 0.12);
+        bar.style.width = progress + "%";
+      }
+    }, 180);
   }
 
   function hideLoading() {
-    const wait = Math.max(0, MIN_LOADING_TIME - (Date.now() - shownAt));
-    clearTimeout(hideTimer);
-    hideTimer = setTimeout(() => { overlay.hidden = true; }, wait);
+    clearInterval(progressTimer);
+    progress = 100;
+    bar.style.width = "100%";
+    finishTimer = setTimeout(() => {
+      bar.classList.add("complete");
+      setTimeout(() => {
+        bar.classList.remove("active", "complete");
+        bar.style.width = "0";
+      }, 400);
+    }, 120);
   }
 
   window.monoShowLoading = showLoading;
   window.monoHideLoading = hideLoading;
 
-  if (document.readyState === "complete") hideLoading();
-  else window.addEventListener("load", hideLoading, { once: true });
+  if (document.readyState === "complete") {
+    bar.classList.remove("active");
+  } else {
+    showLoading();
+    window.addEventListener("load", hideLoading, { once: true });
+  }
 
   document.addEventListener("click", event => {
     const link = event.target.closest("a[href]");
@@ -31,9 +53,7 @@
     const url = new URL(link.href, window.location.href);
     if (url.origin !== window.location.origin ||
         (url.pathname === window.location.pathname && url.search === window.location.search)) return;
-    event.preventDefault();
     showLoading();
-    window.setTimeout(() => { window.location.href = url.href; }, 120);
   }, true);
 
   const originalFetch = window.fetch.bind(window);
@@ -44,7 +64,10 @@
       requestUrl.includes("/api/auth/") &&
       (requestUrl.includes("/login") || requestUrl.includes("/register"));
     if (isAuthRequest) showLoading();
-    try { return await originalFetch(...args); }
-    finally { if (isAuthRequest) hideLoading(); }
+    try {
+      return await originalFetch(...args);
+    } finally {
+      if (isAuthRequest) hideLoading();
+    }
   };
 })();
