@@ -1,57 +1,22 @@
 <!DOCTYPE html>
-<html lang="sr">
-<head>
-<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex,nofollow"><title>MONO.ESIR · Artikli</title>
-<link rel="icon" href="/favikon.svg"><link rel="stylesheet" href="/pos.css">
-</head>
-<body>
-<header class="app-header">
-<button class="menu-toggle" id="menu-toggle" type="button" aria-label="Otvori meni">☰</button>
-<img class="brand" src="/logo.svg" alt="MONO.ESIR">
-<div class="header-right"><span class="header-name" id="header-name">Učitavanje...</span><button class="avatar" id="avatar" type="button" title="Promeni profilnu sliku">?</button><input id="avatar-file" type="file" accept="image/png,image/jpeg,image/webp" hidden></div>
-</header>
-<div class="sidebar-shade" id="sidebar-shade"></div>
-<aside class="sidebar" id="sidebar"><div class="sidebar-top">MONO.ESIR <button class="sidebar-close" id="sidebar-close" type="button">×</button></div>
-<nav class="nav-list"><a href="/pocetna/" data-nav="pocetna">Početna</a><a href="/kasa/" data-nav="kasa">Kasa</a><a href="/artikli/" data-nav="artikli">Artikli</a><a href="/podesavanja/" data-nav="podesavanja">Podešavanja</a><a href="/izdati-racuni/" data-nav="racuni">Izdati računi</a><a href="/izvestaji/" data-nav="izvestaji">Izveštaji</a></nav>
-<button class="logout" id="logout" type="button">Odjavi se</button></aside>
+<html lang="sr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>MONO.ESIR · Artikli</title><link rel="icon" href="/favikon.svg"><link rel="stylesheet" href="/pos.css"></head><body>
+<header class="app-header"><button class="menu-toggle" id="menu-toggle" type="button" aria-label="Otvori meni">☰</button><img class="brand" src="/logo.svg" alt="MONO.ESIR"><div class="header-right"><span class="header-name" id="header-name">Učitavanje...</span><button class="avatar" id="avatar" type="button" title="Promeni profilnu sliku">?</button><input id="avatar-file" type="file" accept="image/png,image/jpeg,image/webp" hidden></div></header>
+<div class="sidebar-shade" id="sidebar-shade"></div><aside class="sidebar" id="sidebar"><div class="sidebar-top">MONO.ESIR <button class="sidebar-close" id="sidebar-close" type="button">×</button></div><nav class="nav-list"><a href="/pocetna/" data-nav="pocetna">Početna</a><a href="/kasa/" data-nav="kasa">Kasa</a><a href="/artikli/" data-nav="artikli">Artikli</a><a href="/podesavanja/" data-nav="podesavanja">Podešavanja</a><a href="/izdati-racuni/" data-nav="racuni">Izdati računi</a><a href="/izvestaji/" data-nav="izvestaji">Izveštaji</a></nav><button class="logout" id="logout" type="button">Odjavi se</button></aside>
 <main class="page">
-<div class="page-title"><div><h1>Artikli</h1><p>Pregledajte i uređujte artikle koje koristite u kasi.</p></div><a class="btn" href="/artikli/novi/">＋ Novi artikal</a></div>
-<section class="panel">
-<div class="panel-heading"><strong>Lista artikala</strong><span class="muted" id="product-count">0 artikala</span></div>
-<div class="table-wrap"><table><thead><tr><th>Naziv artikla</th><th>Šifra / barkod</th><th>Jedinica mere</th><th class="num">Prodajna cena</th><th>Akcije</th></tr></thead><tbody id="products-rows"></tbody></table></div>
-</section>
+<div class="page-title"><div><div class="page-kicker">KATALOG PROIZVODA I USLUGA</div><h1>Artikli</h1><p>Upravljajte artiklima koji se pojavljuju u vašoj kasi.</p></div><a class="btn" href="/artikli/novi/">＋ Novi artikal</a></div>
+<div class="stats-row"><div class="stat-card"><span>Ukupno artikala</span><strong id="stat-total">0</strong></div><div class="stat-card"><span>Aktivni artikli</span><strong id="stat-active">0</strong></div><div class="stat-card"><span>Prosečna cena</span><strong id="stat-average">0,00 RSD</strong></div></div>
+<div class="catalog-layout"><section class="catalog-list">
+<div class="panel"><div class="catalog-toolbar"><div><div class="panel-heading" style="margin:0"><strong>Pregled artikala</strong><span class="muted" id="product-count">0 rezultata</span></div><span class="muted">Pretražite, izmenite ili uklonite artikal.</span></div><div class="searchbox"><input id="product-search" type="search" placeholder="Naziv ili šifra artikla..."></div></div>
+<div class="table-wrap"><table><thead><tr><th>Naziv artikla</th><th>Šifra / barkod</th><th>Jedinica</th><th class="num">Cena</th><th>Status</th><th>Akcije</th></tr></thead><tbody id="products-rows"></tbody></table></div></div>
+</section><aside class="catalog-aside"><div class="page-kicker" style="color:#aebbe7">MONO.ESIR KATALOG</div><h3>Vaša ponuda, na jednom mestu.</h3><p>Dodajte proizvode i usluge koje prodajete. Nakon čuvanja, artikal će biti dostupan u izboru na stranici kase.</p><div style="height:1px;background:#ffffff26;margin:19px 0"></div><a class="btn" href="/artikli/novi/" style="width:100%;background:#fff;color:#0a1042;border-color:#fff">＋ Dodaj artikal</a><p style="margin-top:15px;font-size:11px">Napomena: izmene kataloga u ovoj verziji čuvaju se lokalno u ovom pregledaču.</p></aside></div>
 </main>
-<dialog class="modal" id="edit-modal">
-<div class="modal-header"><h2>Izmena artikla</h2><button class="modal-close" id="modal-close" type="button" aria-label="Zatvori">×</button></div>
-<form class="modal-body" id="edit-form">
-<div class="form-grid">
-<div class="field"><label for="product-name">Naziv artikla *</label><input id="product-name" required maxlength="120" placeholder="Npr. Kafa"></div>
-<div class="field"><label for="product-price">Prodajna cena (RSD) *</label><input id="product-price" type="number" min="0" step="0.01" required placeholder="150,00"></div>
-<div class="field"><label for="product-code">Šifra / barkod</label><input id="product-code" maxlength="80" placeholder="Unesite šifru ili barkod"></div>
-<div class="field"><label for="product-unit">Jedinica mere</label><select id="product-unit"><option value="kom">Komad</option><option value="kg">Kilogram</option><option value="l">Litar</option><option value="pak">Pakovanje</option></select></div>
-</div>
-<div class="modal-actions"><button class="btn secondary" id="cancel-edit" type="button">Odustani</button><button class="btn" type="submit">Sačuvaj izmene</button></div>
-</form>
-</dialog>
-<script src="/pos.js"></script>
-<script>
-(async()=>{
- if(!await MONO.init("artikli"))return;
- const $=id=>document.getElementById(id),modal=$("edit-modal");let editing=null;
- function render(){
-  const products=MONO.getProducts();
-  $("product-count").textContent=products.length+" "+(products.length===1?"artikal":"artikala");
-  $("products-rows").innerHTML=products.length?products.map(p=>'<tr><td><strong>'+MONO.escapeHtml(p.name)+'</strong></td><td>'+MONO.escapeHtml(p.code||"—")+'</td><td>'+MONO.escapeHtml(({kom:"Komad",kg:"Kilogram",l:"Litar",pak:"Pakovanje"})[p.unit||"kom"])+'</td><td class="num"><strong>'+MONO.money(p.price)+'</strong></td><td><div class="product-row-actions"><button class="small-btn" type="button" data-edit="'+MONO.escapeHtml(p.id)+'">Izmeni</button><button class="small-btn" type="button" data-delete="'+MONO.escapeHtml(p.id)+'">Obriši</button></div></td></tr>').join(""):'<tr><td colspan="5" class="empty">Još uvek nema unetih artikala.<br>Izaberite „Novi artikal” da dodate prvi proizvod.</td></tr>';
-  document.querySelectorAll("[data-edit]").forEach(b=>b.onclick=()=>openEdit(b.dataset.edit));
-  document.querySelectorAll("[data-delete]").forEach(b=>b.onclick=()=>{const all=MONO.getProducts(),item=all.find(x=>x.id===b.dataset.delete);if(!item||!confirm('Da li sigurno želite da obrišete artikal „'+item.name+'”?'))return;MONO.saveProducts(all.filter(x=>x.id!==item.id));render();});
- }
- function openEdit(id){const p=MONO.getProducts().find(x=>x.id===id);if(!p)return;editing=id;$("product-name").value=p.name;$("product-price").value=p.price;$("product-code").value=p.code||"";$("product-unit").value=p.unit||"kom";modal.showModal();}
- function close(){modal.close();editing=null;$("edit-form").reset();}
- $("modal-close").onclick=close;$("cancel-edit").onclick=close;
- modal.addEventListener("click",e=>{if(e.target===modal)close();});
- $("edit-form").onsubmit=e=>{e.preventDefault();const name=$("product-name").value.trim(),price=Number($("product-price").value);if(!name||!Number.isFinite(price)||price<0)return alert("Proverite naziv i cenu.");const products=MONO.getProducts(),index=products.findIndex(x=>x.id===editing);if(index<0)return close();products[index]={...products[index],name,price,code:$("product-code").value.trim(),unit:$("product-unit").value};MONO.saveProducts(products);close();render();};
- render();
-})();
-</script>
-</body></html>
+<dialog class="modal" id="edit-modal"><div class="modal-header"><h2>Izmena artikla</h2><button class="modal-close" id="modal-close" type="button" aria-label="Zatvori">×</button></div><form class="modal-body" id="edit-form"><div class="form-grid"><div class="field"><label for="product-name">Naziv artikla *</label><input id="product-name" required maxlength="120" placeholder="Npr. Kafa"></div><div class="field"><label for="product-price">Prodajna cena (RSD) *</label><input id="product-price" type="number" min="0" step="0.01" required placeholder="150,00"></div><div class="field"><label for="product-code">Šifra / barkod</label><input id="product-code" maxlength="80" placeholder="Unesite šifru ili barkod"></div><div class="field"><label for="product-unit">Jedinica mere</label><select id="product-unit"><option value="kom">Komad</option><option value="kg">Kilogram</option><option value="l">Litar</option><option value="pak">Pakovanje</option></select></div></div><div class="modal-actions"><button class="btn secondary" id="cancel-edit" type="button">Odustani</button><button class="btn" type="submit">Sačuvaj izmene</button></div></form></dialog>
+<script src="/pos.js"></script><script>
+(async()=>{if(!await MONO.init("artikli"))return;const $=id=>document.getElementById(id),modal=$("edit-modal");let editing=null;
+function render(){const all=MONO.getProducts(),q=$("product-search").value.trim().toLocaleLowerCase("sr"),products=all.filter(p=>(p.name+" "+(p.code||"")).toLocaleLowerCase("sr").includes(q));$("stat-total").textContent=all.length;$("stat-active").textContent=all.length;$("stat-average").textContent=MONO.money(all.length?all.reduce((s,p)=>s+Number(p.price||0),0)/all.length:0);$("product-count").textContent=products.length+" rezultata";
+$("products-rows").innerHTML=products.length?products.map(p=>'<tr><td><strong>'+MONO.escapeHtml(p.name)+'</strong></td><td>'+MONO.escapeHtml(p.code||"—")+'</td><td>'+MONO.escapeHtml(({kom:"Komad",kg:"Kilogram",l:"Litar",pak:"Pakovanje"})[p.unit||"kom"])+'</td><td class="num"><strong class="product-price">'+MONO.money(p.price)+'</strong></td><td><span class="pill">AKTIVAN</span></td><td><div class="product-row-actions"><button class="small-btn" type="button" data-edit="'+MONO.escapeHtml(p.id)+'">Izmeni</button><button class="small-btn" type="button" data-delete="'+MONO.escapeHtml(p.id)+'">Obriši</button></div></td></tr>').join(""):'<tr><td colspan="6" class="empty">'+(all.length?'Nema rezultata za unetu pretragu.':'Još nema unetih artikala. Dodajte prvi artikal da biste ga koristili u kasi.')+'</td></tr>';
+document.querySelectorAll("[data-edit]").forEach(b=>b.onclick=()=>openEdit(b.dataset.edit));document.querySelectorAll("[data-delete]").forEach(b=>b.onclick=()=>{const items=MONO.getProducts(),p=items.find(x=>x.id===b.dataset.delete);if(!p||!confirm('Obrisati artikal „'+p.name+'”?'))return;MONO.saveProducts(items.filter(x=>x.id!==p.id));render();});}
+function openEdit(id){const p=MONO.getProducts().find(x=>x.id===id);if(!p)return;editing=id;$("product-name").value=p.name;$("product-price").value=p.price;$("product-code").value=p.code||"";$("product-unit").value=p.unit||"kom";modal.showModal();}
+function close(){modal.close();editing=null;$("edit-form").reset();}$("modal-close").onclick=close;$("cancel-edit").onclick=close;modal.addEventListener("click",e=>{if(e.target===modal)close();});$("product-search").oninput=render;
+$("edit-form").onsubmit=e=>{e.preventDefault();const name=$("product-name").value.trim(),price=Number($("product-price").value);if(!name||!Number.isFinite(price)||price<0)return alert("Proverite naziv i cenu.");const items=MONO.getProducts(),i=items.findIndex(x=>x.id===editing);if(i<0)return close();items[i]={...items[i],name,price,code:$("product-code").value.trim(),unit:$("product-unit").value};MONO.saveProducts(items);close();render();};render();})();
+</script></body></html>
