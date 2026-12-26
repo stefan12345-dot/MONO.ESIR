@@ -63,7 +63,8 @@
 <div id="mono-loading-bar" aria-hidden="true"></div>
 <img src="logo.svg" alt="Mono ESIR" class="logo">
 <p>Mono ESIR za sve vrste trgovine.</p>
-<div class="login">\n  <div class="login-loading" id="login-loading" hidden role="status" aria-label="Provera podataka"><div class="loader" aria-hidden="true"></div></div>
+<div class="login">
+  <div class="login-loading" id="login-loading" hidden role="status" aria-label="Provera podataka"><div class="loader" aria-hidden="true"></div></div>
   <div class="grupa">
     <label for="korisničko-ime">Korisničko ime</label>
     <input type="text" id="korisničko-ime">
@@ -81,7 +82,8 @@
   const dugme = document.getElementById("prijava-dugme");
   const poruka = document.getElementById("poruka-prijave");
   const korisnickoIme = document.getElementById("korisničko-ime");
-  const lozinka = document.getElementById("lozinka");\n  const loginLoading = document.getElementById("login-loading");
+  const lozinka = document.getElementById("lozinka");
+  const loginLoading = document.getElementById("login-loading");
 
   function prikaziPoruku(tekst, greska = false) {
     poruka.textContent = tekst;
@@ -98,6 +100,7 @@
 
     dugme.disabled = true;
     dugme.textContent = "Prijavljivanje...";
+    loginLoading.hidden = false;
     prikaziPoruku("");
 
     try {
@@ -115,6 +118,7 @@
     } catch (greska) {
       prikaziPoruku(greska.message || "Došlo je do greške. Pokušajte ponovo.", true);
     } finally {
+      loginLoading.hidden = true;
       dugme.disabled = false;
       dugme.textContent = "Prijava";
     }
