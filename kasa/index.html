@@ -35,14 +35,18 @@
   <section class="kasa-payment">
     <div class="receipt-preview">
       <div class="preview-heading"><span class="kasa-eyebrow">PREGLED RAČUNA</span><span class="preview-live">UŽIVO</span></div>
-      <div class="preview-paper">
-        <div class="preview-brand">MONO.ESIR</div><div class="preview-subtitle">PREGLED RAČUNA</div>
-        <div class="preview-lines" id="preview-lines"><span>Stavke će se prikazati ovde.</span></div>
-        <div class="preview-total"><span>UKUPNO</span><strong id="preview-total">0,00 RSD</strong></div>
-        <div class="preview-qr" id="refund-qr"><span>QR KOD</span></div>
-        <div class="preview-ref-label">REFERENTNI BROJ ZA REFUNDACIJU</div>
-        <strong class="preview-ref" id="refund-reference">—</strong>
-        <div class="preview-foot">Sačuvajte račun radi eventualne refundacije.</div>
+      <div class="preview-textarea" aria-label="Tekstualni pregled računa">
+        <div class="preview-text-content">
+          <div class="preview-text-title">MONO.ESIR · PREGLED RAČUNA</div>
+          <div class="preview-text-rule">--------------------------------</div>
+          <div class="preview-lines" id="preview-lines"><span>Račun je trenutno prazan.</span></div>
+          <div class="preview-text-rule">--------------------------------</div>
+          <div class="preview-total"><span>UKUPNO ZA NAPLATU</span><strong id="preview-total">0,00 RSD</strong></div>
+        </div>
+        <div class="preview-qr-row">
+          <div class="preview-qr" id="refund-qr"><span>QR KOD</span></div>
+          <div class="preview-ref-copy"><span class="preview-ref-label">REFERENTNI BROJ ZA REFUNDACIJU</span><strong class="preview-ref" id="refund-reference">—</strong><small>Može se skenirati QR kod ili ručno uneti ovaj broj.</small></div>
+        </div>
       </div>
     </div>
     <div class="payment-actions">
