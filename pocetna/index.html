@@ -10,11 +10,11 @@
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body { min-height: 100vh; background: #f4f6f9; color: #172033; font-family: "Segoe UI", system-ui, Arial, sans-serif; }
-    .zaglavlje { min-height: 76px; display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 14px 5%; background: #fff; border-bottom: 4px solid #2563eb; }
+    .zaglavlje { min-height: 82px; display: flex; align-items: center; justify-content: flex-start; padding: 14px 5%; background: #0a1042; border-bottom: 3px solid #2563eb; }
     .logo { width: 190px; max-width: 45vw; height: auto; }
     .odjava { padding: 10px 17px; border: 1px solid #d5dbe5; border-radius: 6px; background: #fff; color: #24324a; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
     .odjava:hover { background: #f1f5f9; }
-    main { width: min(1040px, calc(100% - 36px)); margin: 42px auto; }
+    main { width: min(1040px, calc(100% - 36px)); margin: 42px auto; }\n    .gornja-traka { display: flex; justify-content: flex-end; margin-bottom: 18px; }
     .naslov { margin-bottom: 24px; }
     .naslov h1 { margin-bottom: 7px; color: #0a1042; font-size: 27px; font-weight: 650; }
     .naslov p { color: #64748b; font-size: 14px; }
@@ -26,7 +26,7 @@
     .polje strong { display: block; overflow-wrap: anywhere; color: #1e293b; font-size: 15px; font-weight: 600; }
     .status { padding: 22px 26px; color: #64748b; font-size: 14px; }
     [hidden] { display: none !important; }
-    @media (max-width: 600px) { .zaglavlje { padding: 12px 18px; } .logo { width: 150px; } main { margin: 26px auto; } .naslov h1 { font-size: 23px; } .kartica { padding: 20px 17px; } .podaci { grid-template-columns: 1fr; gap: 14px; } }
+    @media (max-width: 600px) { .zaglavlje { min-height: 70px; padding: 10px 18px; } .logo { width: 150px; } main { margin: 26px auto; } .naslov h1 { font-size: 23px; } .kartica { padding: 20px 17px; } .podaci { grid-template-columns: 1fr; gap: 14px; } }
   </style>
 </head>
 <body>
