@@ -13,7 +13,7 @@ const scrypt = promisify(scryptCallback);
 const app = express();
 const port = Number(process.env.PORT || 3000);
 const SESSION_COOKIE = "mono_session";
-const SESSION_SECONDS = 60 * 60 * 24 * 7;
+const SESSION_SECONDS = 60 * 60 * 8;
 const production = process.env.NODE_ENV === "production";
 
 app.disable("x-powered-by");
@@ -62,8 +62,9 @@ function jsonError(res, status, message) {
   return res.status(status).json({ error: message });
 }
 
-function makeCookie(value, maxAge = SESSION_SECONDS) {
-  return `${SESSION_COOKIE}=${value}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${production ? "; Secure" : ""}`;
+function makeCookie(value, maxAge = null) {
+  const age = maxAge === null ? "" : `; Max-Age=${maxAge}`;
+  return `${SESSION_COOKIE}=${value}; Path=/; HttpOnly; SameSite=Lax${age}${production ? "; Secure" : ""}`;
 }
 
 function createSession(userId) {
@@ -157,7 +158,6 @@ app.post("/api/auth/register", async (req, res) => {
       args: [id, ownerName, pib, username, hash, salt, companyName, settlement]
     });
 
-    res.setHeader("Set-Cookie", makeCookie(createSession(id)));
     return res.status(201).json({
       ok: true,
       user: { ownerName, username, companyName, settlement }
