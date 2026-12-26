@@ -2,6 +2,7 @@
   const $ = (id) => document.getElementById(id);
   const keys = { products: "mono_products_", carts: "mono_carts_", completed: "mono_completed_" };
   let username = "";
+  let currentUser = null;
   function read(key, fallback) { try { return JSON.parse(localStorage.getItem(key) || "null") ?? fallback; } catch { return fallback; } }
   function write(key, value) { localStorage.setItem(key, JSON.stringify(value)); }
   function userKey() { return encodeURIComponent(username || "guest"); }
@@ -18,6 +19,7 @@
     if(res.status===401){location.replace("/");return false;}
     const data=await res.json(); if(!res.ok||!data.user){location.replace("/");return false;}
     username=data.user.username;
+    currentUser=data.user;
     $("header-name").textContent=data.user.ownerName||username;
     const initials=(data.user.ownerName||username).split(/\s+/).filter(Boolean).slice(0,2).map(x=>x[0].toUpperCase()).join("");
     $("avatar").textContent=initials;
@@ -39,5 +41,5 @@
   function openMenu(){$("sidebar").classList.add("show");$("sidebar-shade").classList.add("show");}
   function closeMenu(){$("sidebar").classList.remove("show");$("sidebar-shade").classList.remove("show");}
   document.addEventListener("keydown",e=>{if(e.key==="Escape")closeMenu();});
-  window.MONO={init,getProducts,saveProducts,getCarts,saveCarts,getCart,saveCart,money,escapeHtml,userKey};
+  window.MONO={init,getProducts,saveProducts,getCarts,saveCarts,getCart,saveCart,money,escapeHtml,userKey,getUser:()=>currentUser};
 })();
