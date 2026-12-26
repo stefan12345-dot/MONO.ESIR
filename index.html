@@ -113,8 +113,9 @@
       const podaci = await odgovor.json();
       if (!odgovor.ok) throw new Error(podaci.error || "Prijava nije uspela.");
 
-      prikaziPoruku("Uspešno ste prijavljeni. Dobro došli, " + podaci.user.ownerName + ".");
+      prikaziPoruku("Uspešna prijava. Preusmeravanje...");
       lozinka.value = "";
+      window.location.replace("/pocetna/");
     } catch (greska) {
       prikaziPoruku(greska.message || "Došlo je do greške. Pokušajte ponovo.", true);
     } finally {
