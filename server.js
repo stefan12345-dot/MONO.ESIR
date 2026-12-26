@@ -1,5 +1,5 @@
 import express from "express";
-import { createClient } from "@libsql/client";
+import { createClient } from "@libsql/client/web";
 import {
   createHmac,
   randomBytes,
