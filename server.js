@@ -298,13 +298,13 @@ app.post("/api/fiskal/receipt", async (req, res) => {
     const { cart, payments, training = false } = req.body || {};
     if (!cart || !Array.isArray(cart.items) || !cart.items.length) return jsonError(res, 400, "Račun nema stavke.");
     if (!Array.isArray(payments) || !payments.length) return jsonError(res, 400, "Nedostaju načini plaćanja.");
-    const items = cart.items.map(item => {
+    const rawItems = cart.items.map(item => {
       const name = String(item.name || "").trim();
       const quantity = Number(item.qty);
       const unitPrice = Number(item.price);
       const label = String(item.taxLabel || "").trim();
       if (!name || name.length > 200 || !Number.isFinite(quantity) || quantity <= 0 || !Number.isFinite(unitPrice) || unitPrice <= 0 || !label) {
-        throw new Error("Svaki artikal mora imati naziv, količinu, cenu veću od nule i poresku oznaku iz FiskalAPI statusa.");
+        throw new Error("Svaki artikal mora imati naziv, količinu, cenu veću od nule i poresku oznaku.");
       }
       return { name, quantity, unitPrice, totalAmount: Math.round(quantity * unitPrice * 100) / 100, labels: [label] };
     });
@@ -318,9 +318,25 @@ app.post("/api/fiskal/receipt", async (req, res) => {
       amount: Math.round(Number(p.amount) * 100) / 100
     }));
     if (normalizedPayments.some(p => !Number.isFinite(p.amount) || p.amount < 0)) return jsonError(res, 400, "Iznos načina plaćanja nije ispravan.");
-    const total = items.reduce((sum, item) => sum + item.totalAmount, 0);
+    const originalTotal = rawItems.reduce((sum, item) => sum + item.totalAmount, 0);
     const paid = normalizedPayments.reduce((sum, payment) => sum + payment.amount, 0);
-    if (Math.abs(total - paid) > 0.01) return jsonError(res, 400, "Zbir plaćanja mora biti jednak zbiru stavki. Popust prvo rasporedite na stavke.");
+    if (Math.abs(originalTotal - paid) > Math.max(0.01, originalTotal * 0.000001) && paid > originalTotal) {
+      return jsonError(res, 400, "Zbir plaćanja ne može biti veći od zbira stavki.");
+    }
+    if (paid <= 0) return jsonError(res, 400, "Iznos fiskalnog računa mora biti veći od nule.");
+    let remainingDiscount = Math.round((originalTotal - paid) * 100) / 100;
+    if (remainingDiscount < -0.01) return jsonError(res, 400, "Neispravan popust.");
+    const items = rawItems.map((item, index) => {
+      const share = index === rawItems.length - 1
+        ? remainingDiscount
+        : Math.round((originalTotal > 0 ? (item.totalAmount / originalTotal) * (originalTotal - paid) : 0) * 100) / 100;
+      remainingDiscount = Math.round((remainingDiscount - share) * 100) / 100;
+      const totalAmount = Math.round((item.totalAmount - share) * 100) / 100;
+      return { ...item, unitPrice: Math.round((totalAmount / item.quantity) * 100) / 100, totalAmount };
+    });
+    const paymentPayload = normalizedPayments.length === 1
+      ? { paymentType: normalizedPayments[0].paymentType }
+      : { payments: normalizedPayments };
     const transactionId = String(cart.id || "").replace(/[^a-zA-Z0-9._-]/g, "").slice(0, 80);
     if (!transactionId) return jsonError(res, 400, "Nedostaje jedinstveni ID transakcije.");
     const payload = {
