@@ -123,7 +123,7 @@ app.post("/api/auth/register", async (req, res) => {
     const companyName = String(req.body?.companyName || "").trim();
     const settlement = String(req.body?.settlement || "").trim();
 
-    if (!ownerName || !companyName || !settlement || !/^\\d{9}$/.test(pib)) {
+    if (!ownerName || !companyName || !settlement || !/^\d{9}$/.test(pib)) {
       return jsonError(res, 400, "Proverite unete podatke. PIB mora imati tačno 9 cifara.");
     }
     if (!/^[a-z0-9._-]{3,32}$/.test(username)) {
