@@ -10,36 +10,54 @@
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body { min-height: 100vh; background: #f4f6f9; color: #172033; font-family: "Segoe UI", system-ui, Arial, sans-serif; }
-    .zaglavlje { min-height: 82px; display: flex; align-items: center; justify-content: flex-start; padding: 14px 5%; background: #0a1042; border-bottom: 3px solid #2563eb; }
-    .logo { width: 190px; max-width: 45vw; height: auto; }
-    .odjava { padding: 10px 17px; border: 1px solid #d5dbe5; border-radius: 6px; background: #fff; color: #24324a; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+    .zaglavlje { min-height: 82px; display: flex; align-items: center; padding: 12px 5%; background: #0a1042; border-bottom: 3px solid #2563eb; }
+    .logo { display: block; width: 190px; max-width: 48vw; height: auto; }
+    main { width: min(1040px, calc(100% - 36px)); margin: 30px auto 55px; }
+    .gornja-traka { display: flex; justify-content: flex-end; margin-bottom: 18px; }
+    .odjava { padding: 9px 16px; border: 1px solid #d5dbe5; border-radius: 6px; background: #fff; color: #24324a; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
     .odjava:hover { background: #f1f5f9; }
-    main { width: min(1040px, calc(100% - 36px)); margin: 42px auto; }\n    .gornja-traka { display: flex; justify-content: flex-end; margin-bottom: 18px; }
     .naslov { margin-bottom: 24px; }
     .naslov h1 { margin-bottom: 7px; color: #0a1042; font-size: 27px; font-weight: 650; }
-    .naslov p { color: #64748b; font-size: 14px; }
-    .kartica { padding: 26px; background: #fff; border: 1px solid #e0e5ed; border-radius: 8px; box-shadow: 0 3px 12px rgba(15, 23, 42, .035); }
-    .kartica h2 { margin-bottom: 20px; color: #172554; font-size: 17px; font-weight: 650; }
+    .naslov p { color: #64748b; font-size: 14px; line-height: 1.6; }
+    .kartica { margin-bottom: 18px; padding: 25px 26px; background: #fff; border: 1px solid #e0e5ed; border-radius: 8px; box-shadow: 0 3px 12px rgba(15, 23, 42, .035); }
+    .kartica h2 { margin-bottom: 13px; color: #172554; font-size: 18px; font-weight: 650; }
+    .kartica p { color: #526078; font-size: 14px; line-height: 1.75; }
     .podaci { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 28px; }
     .polje { min-width: 0; padding-bottom: 13px; border-bottom: 1px solid #edf0f4; }
     .polje span { display: block; margin-bottom: 5px; color: #64748b; font-size: 12px; }
     .polje strong { display: block; overflow-wrap: anywhere; color: #1e293b; font-size: 15px; font-weight: 600; }
+    .koraci { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; margin-top: 17px; }
+    .korak { padding: 16px; background: #f7f9fc; border: 1px solid #e8edf4; border-radius: 7px; }
+    .broj { display: flex; align-items: center; justify-content: center; width: 27px; height: 27px; margin-bottom: 10px; border-radius: 50%; background: #e7efff; color: #1d4ed8; font-size: 13px; font-weight: 700; }
+    .korak h3 { margin-bottom: 6px; color: #1e293b; font-size: 14px; }
+    .korak p { font-size: 13px; line-height: 1.6; }
+    .lista { margin: 12px 0 0 19px; color: #526078; font-size: 14px; line-height: 1.85; }
+    .upozorenje { border-left: 3px solid #d69b25; background: #fffbeb; }
+    .upozorenje p { color: #72551b; }
     .status { padding: 22px 26px; color: #64748b; font-size: 14px; }
     [hidden] { display: none !important; }
-    @media (max-width: 600px) { .zaglavlje { min-height: 70px; padding: 10px 18px; } .logo { width: 150px; } main { margin: 26px auto; } .naslov h1 { font-size: 23px; } .kartica { padding: 20px 17px; } .podaci { grid-template-columns: 1fr; gap: 14px; } }
+    @media (max-width: 700px) { .koraci { grid-template-columns: 1fr; } }
+    @media (max-width: 600px) { .zaglavlje { min-height: 70px; padding: 10px 18px; } .logo { width: 155px; } main { margin: 22px auto 40px; } .naslov h1 { font-size: 23px; } .kartica { padding: 20px 17px; } .podaci { grid-template-columns: 1fr; gap: 14px; } }
   </style>
 </head>
 <body>
   <div id="mono-loading-bar" aria-hidden="true"></div>
   <header class="zaglavlje">
-    <img class="logo" src="/logo.svg" alt="MONO.ESIR">
-    <button class="odjava" id="odjava" type="button">Odjavi se</button>
+    <svg class="logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 120" role="img" aria-label="MONO.ESIR">
+      <path d="M15 90V20H35L65 47L95 20H115V90H90V53L65 76L40 53V90Z" fill="#FFFFFF"/>
+      <path d="M10 105C40 78 78 48 125 35C85 62 48 91 10 105Z" fill="#1684F8"/>
+      <rect x="140" y="15" width="3" height="90" fill="#FFFFFF" opacity=".8"/>
+      <text x="165" y="58" font-family="Arial,sans-serif" font-size="43" font-weight="700" fill="#FFFFFF">MONO</text>
+      <text x="165" y="101" font-family="Arial,sans-serif" font-size="43" font-weight="700" fill="#1684F8">ESIR</text>
+    </svg>
   </header>
   <main>
+    <div class="gornja-traka"><button class="odjava" id="odjava" type="button">Odjavi se</button></div>
     <section class="naslov">
       <h1 id="pozdrav">Početna</h1>
-      <p>Pregled podataka naloga u sistemu MONO.ESIR.</p>
+      <p>Dobro došli u MONO.ESIR. Ovde možete pronaći podatke svog naloga i osnovna uputstva za početak rada.</p>
     </section>
+
     <section class="kartica" id="sadrzaj" hidden>
       <h2>Podaci naloga</h2>
       <div class="podaci">
@@ -48,6 +66,36 @@
         <div class="polje"><span>Naziv firme</span><strong id="firma"></strong></div>
         <div class="polje"><span>Mesto</span><strong id="mesto"></strong></div>
       </div>
+    </section>
+
+    <section class="kartica">
+      <h2>Šta je MONO.ESIR?</h2>
+      <p>MONO.ESIR je aplikacija namenjena radu sa elektronskim sistemom za izdavanje računa. Početna stranica služi kao polazno mesto za pristup nalogu, pregled osnovnih informacija i dalje korišćenje aplikacije.</p>
+    </section>
+
+    <section class="kartica">
+      <h2>Šta je potrebno za korišćenje?</h2>
+      <ul class="lista">
+        <li>Računar ili drugi podržani uređaj sa savremenim internet pregledačem.</li>
+        <li>Stabilna internet veza.</li>
+        <li>Registrovan MONO.ESIR nalog i podaci za prijavu.</li>
+        <li>Podaci o poslovnom subjektu, uključujući ispravan PIB.</li>
+        <li>Za stvarno izdavanje fiskalnih računa: odgovarajuće podešeno i odobreno fiskalno rešenje, bezbednosni element Poreske uprave i prijavljeno poslovno mesto, u skladu sa propisima i načinom fiskalizacije.</li>
+      </ul>
+    </section>
+
+    <section class="kartica">
+      <h2>Kako da počnete?</h2>
+      <div class="koraci">
+        <div class="korak"><div class="broj">1</div><h3>Prijavite se</h3><p>Koristite korisničko ime i lozinku koje ste odabrali prilikom registracije.</p></div>
+        <div class="korak"><div class="broj">2</div><h3>Proverite podatke</h3><p>Proverite da li su podaci o vlasniku, firmi i mestu tačni.</p></div>
+        <div class="korak"><div class="broj">3</div><h3>Podesite sistem</h3><p>Pre rada podesite potrebne podatke i fiskalne komponente koje koristite.</p></div>
+      </div>
+    </section>
+
+    <section class="kartica upozorenje">
+      <h2>Važno obaveštenje</h2>
+      <p>Otvaranje MONO.ESIR naloga samo po sebi ne znači da je uređaj ili aplikacija spremna za zakonsko izdavanje fiskalnih računa. Pre korišćenja u fiskalne svrhe proverite status odobrenja softvera, podržani način fiskalizacije i sva potrebna podešavanja. Nemojte izdavati račune dok ti uslovi nisu ispunjeni.</p>
     </section>
     <div class="status" id="status" role="status">Proveravam prijavu...</div>
   </main>
