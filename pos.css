@@ -190,3 +190,37 @@ td.num,th.num{text-align:right}
  .kasa-screen .numpad{grid-template-columns:repeat(3,minmax(0,1fr))}
  .kasa-screen .numpad .wide,.kasa-screen .numpad .blue{grid-column:span 1}
 }
+
+
+/* Kasa: prevent horizontal overflow on medium-width screens */
+.kasa-screen,
+.kasa-screen main,
+.kasa-screen .pos-layout,
+.kasa-screen .cart-area,
+.kasa-screen .cart-area > .panel {min-width:0;max-width:100%}
+.kasa-screen .cart-area:last-child>.panel:first-child .table-wrap{width:100%;max-width:100%;overflow-x:auto}
+.kasa-screen .cart-area:last-child>.panel:first-child table{width:100%;min-width:0;table-layout:fixed}
+.kasa-screen .cart-area:last-child>.panel:first-child th,
+.kasa-screen .cart-area:last-child>.panel:first-child td{overflow-wrap:anywhere}
+.kasa-screen .cart-area:last-child>.panel:first-child th:first-child{width:42%}
+.kasa-screen .cart-area:last-child>.panel:first-child th:nth-child(2){width:17%}
+.kasa-screen .cart-area:last-child>.panel:first-child th:nth-child(3){width:28%}
+.kasa-screen .cart-area:last-child>.panel:first-child th:last-child{width:13%}
+.kasa-screen .bottom-actions{flex-wrap:wrap}
+.kasa-screen .bottom-actions .btn{min-width:0}
+@media(max-width:1250px){
+ .kasa-screen .pos-layout{height:auto;min-height:0;grid-template-columns:minmax(0,1fr)}
+ .kasa-screen .cart-area{grid-template-rows:auto;min-width:0}
+ .kasa-screen .cart-area:first-child>.panel:last-child .product-grid{max-height:none}
+ .kasa-screen .cart-area:last-child>.panel:first-child .table-wrap{max-height:260px}
+ .kasa-screen .numpad-panel{position:static}
+}
+@media(max-width:520px){
+ .kasa-screen .cart-area:last-child>.panel:first-child th,
+ .kasa-screen .cart-area:last-child>.panel:first-child td{padding:7px 4px;font-size:11px}
+ .kasa-screen .cart-area:last-child>.panel:first-child th:first-child{width:39%}
+ .kasa-screen .cart-area:last-child>.panel:first-child th:nth-child(2){width:16%}
+ .kasa-screen .cart-area:last-child>.panel:first-child th:nth-child(3){width:31%}
+ .kasa-screen .cart-area:last-child>.panel:first-child th:last-child{width:14%}
+ .kasa-screen .cart-total strong{font-size:19px}
+}
