@@ -12,6 +12,14 @@
     body { min-height: 100vh; background: #f4f6f9; color: #172033; font-family: "Segoe UI", system-ui, Arial, sans-serif; }
     .zaglavlje { min-height: 82px; display: flex; align-items: center; padding: 12px 5%; background: #0a1042; border-bottom: 3px solid #2563eb; }
     .logo { display: block; width: 190px; max-width: 48vw; height: auto; }
+    .glavni-logo { display: block; width: min(390px, 78vw); height: auto; margin: 4px auto 28px; }
+    details.kartica { padding: 0; }
+    details.kartica > summary { display: flex; align-items: center; justify-content: space-between; gap: 15px; padding: 21px 25px; color: #172554; font-size: 17px; font-weight: 650; cursor: pointer; list-style: none; }
+    details.kartica > summary::-webkit-details-marker { display: none; }
+    details.kartica > summary::after { content: "+"; color: #2563eb; font-size: 23px; font-weight: 400; }
+    details.kartica[open] > summary::after { content: "−"; }
+    .detalji-sadrzaj { padding: 0 25px 24px; }
+    .detalji-sadrzaj p { color: #526078; font-size: 14px; line-height: 1.75; }
     main { width: min(1040px, calc(100% - 36px)); margin: 30px auto 55px; }
     .gornja-traka { display: flex; justify-content: flex-end; margin-bottom: 18px; }
     .odjava { padding: 9px 16px; border: 1px solid #d5dbe5; border-radius: 6px; background: #fff; color: #24324a; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
@@ -37,7 +45,7 @@
     .status { padding: 22px 26px; color: #64748b; font-size: 14px; }
     [hidden] { display: none !important; }
     @media (max-width: 700px) { .koraci { grid-template-columns: 1fr; } }
-    @media (max-width: 600px) { .zaglavlje { min-height: 70px; padding: 10px 18px; } .logo { width: 155px; } main { margin: 22px auto 40px; } .naslov h1 { font-size: 23px; } .kartica { padding: 20px 17px; } .podaci { grid-template-columns: 1fr; gap: 14px; } }
+    @media (max-width: 600px) { .zaglavlje { min-height: 70px; padding: 10px 18px; } .logo { width: 155px; } .glavni-logo { width: min(310px, 82vw); margin-bottom: 22px; } main { margin: 22px auto 40px; } .naslov h1 { font-size: 23px; } .kartica { padding: 20px 17px; } details.kartica > summary { padding: 18px 17px; } .detalji-sadrzaj { padding: 0 17px 20px; } .podaci { grid-template-columns: 1fr; gap: 14px; } }
   </style>
 </head>
 <body>
@@ -53,6 +61,13 @@
   </header>
   <main>
     <div class="gornja-traka"><button class="odjava" id="odjava" type="button">Odjavi se</button></div>
+    <svg class="glavni-logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 120" role="img" aria-label="MONO.ESIR">
+      <path d="M15 90V20H35L65 47L95 20H115V90H90V53L65 76L40 53V90Z" fill="#0a1042"/>
+      <path d="M10 105C40 78 78 48 125 35C85 62 48 91 10 105Z" fill="#1684F8"/>
+      <rect x="140" y="15" width="3" height="90" fill="#0a1042" opacity=".8"/>
+      <text x="165" y="58" font-family="Arial,sans-serif" font-size="43" font-weight="700" fill="#0a1042">MONO</text>
+      <text x="165" y="101" font-family="Arial,sans-serif" font-size="43" font-weight="700" fill="#1684F8">ESIR</text>
+    </svg>
     <section class="naslov">
       <h1 id="pozdrav">Početna</h1>
       <p>Dobro došli u MONO.ESIR. Ovde možete pronaći podatke svog naloga i osnovna uputstva za početak rada.</p>
@@ -68,35 +83,43 @@
       </div>
     </section>
 
-    <section class="kartica">
-      <h2>Šta je MONO.ESIR?</h2>
-      <p>MONO.ESIR je aplikacija namenjena radu sa elektronskim sistemom za izdavanje računa. Početna stranica služi kao polazno mesto za pristup nalogu, pregled osnovnih informacija i dalje korišćenje aplikacije.</p>
-    </section>
-
-    <section class="kartica">
-      <h2>Šta je potrebno za korišćenje?</h2>
-      <ul class="lista">
-        <li>Računar ili drugi podržani uređaj sa savremenim internet pregledačem.</li>
-        <li>Stabilna internet veza.</li>
-        <li>Registrovan MONO.ESIR nalog i podaci za prijavu.</li>
-        <li>Podaci o poslovnom subjektu, uključujući ispravan PIB.</li>
-        <li>Za stvarno izdavanje fiskalnih računa: odgovarajuće podešeno i odobreno fiskalno rešenje, bezbednosni element Poreske uprave i prijavljeno poslovno mesto, u skladu sa propisima i načinom fiskalizacije.</li>
-      </ul>
-    </section>
-
-    <section class="kartica">
-      <h2>Kako da počnete?</h2>
-      <div class="koraci">
-        <div class="korak"><div class="broj">1</div><h3>Prijavite se</h3><p>Koristite korisničko ime i lozinku koje ste odabrali prilikom registracije.</p></div>
-        <div class="korak"><div class="broj">2</div><h3>Proverite podatke</h3><p>Proverite da li su podaci o vlasniku, firmi i mestu tačni.</p></div>
-        <div class="korak"><div class="broj">3</div><h3>Podesite sistem</h3><p>Pre rada podesite potrebne podatke i fiskalne komponente koje koristite.</p></div>
+    <details class="kartica">
+      <summary>Šta je MONO.ESIR?</summary>
+      <div class="detalji-sadrzaj">
+        <p>MONO.ESIR je aplikacija namenjena radu sa elektronskim sistemom za izdavanje računa. Početna stranica služi kao polazno mesto za pristup nalogu, pregled osnovnih informacija i dalje korišćenje aplikacije.</p>
       </div>
-    </section>
+    </details>
 
-    <section class="kartica upozorenje">
-      <h2>Važno obaveštenje</h2>
-      <p>Otvaranje MONO.ESIR naloga samo po sebi ne znači da je uređaj ili aplikacija spremna za zakonsko izdavanje fiskalnih računa. Pre korišćenja u fiskalne svrhe proverite status odobrenja softvera, podržani način fiskalizacije i sva potrebna podešavanja. Nemojte izdavati račune dok ti uslovi nisu ispunjeni.</p>
-    </section>
+    <details class="kartica">
+      <summary>Šta je potrebno za korišćenje?</summary>
+      <div class="detalji-sadrzaj">
+        <ul class="lista">
+          <li>Računar ili drugi podržani uređaj sa savremenim internet pregledačem.</li>
+          <li>Stabilna internet veza.</li>
+          <li>Registrovan MONO.ESIR nalog i podaci za prijavu.</li>
+          <li>Podaci o poslovnom subjektu, uključujući ispravan PIB.</li>
+          <li>Za stvarno izdavanje fiskalnih računa: odgovarajuće podešeno i odobreno fiskalno rešenje, bezbednosni element Poreske uprave i prijavljeno poslovno mesto, u skladu sa propisima i načinom fiskalizacije.</li>
+        </ul>
+      </div>
+    </details>
+
+    <details class="kartica">
+      <summary>Kako da počnete?</summary>
+      <div class="detalji-sadrzaj">
+        <div class="koraci">
+          <div class="korak"><div class="broj">1</div><h3>Prijavite se</h3><p>Koristite korisničko ime i lozinku koje ste odabrali prilikom registracije.</p></div>
+          <div class="korak"><div class="broj">2</div><h3>Proverite podatke</h3><p>Proverite da li su podaci o vlasniku, firmi i mestu tačni.</p></div>
+          <div class="korak"><div class="broj">3</div><h3>Podesite sistem</h3><p>Pre rada podesite potrebne podatke i fiskalne komponente koje koristite.</p></div>
+        </div>
+      </div>
+    </details>
+
+    <details class="kartica upozorenje">
+      <summary>Važno obaveštenje</summary>
+      <div class="detalji-sadrzaj">
+        <p>Otvaranje MONO.ESIR naloga samo po sebi ne znači da je uređaj ili aplikacija spremna za zakonsko izdavanje fiskalnih računa. Pre korišćenja u fiskalne svrhe proverite status odobrenja softvera, podržani način fiskalizacije i sva potrebna podešavanja. Nemojte izdavati račune dok ti uslovi nisu ispunjeni.</p>
+      </div>
+    </details>
     <div class="status" id="status" role="status">Proveravam prijavu...</div>
   </main>
   <script>
