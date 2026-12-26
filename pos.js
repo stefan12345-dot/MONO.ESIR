@@ -12,6 +12,41 @@
   function saveCarts(v) { write(keys.carts + userKey(), v); }
   function getCart(id) { return getCarts()[id] || null; }
   function saveCart(cart) { const all=getCarts(); all[cart.id]=cart; saveCarts(all); }
+  let taxInfoPromise;
+  async function loadTaxLabels() {
+    if (!taxInfoPromise) taxInfoPromise = (async () => {
+      const response = await fetch("/api/fiskal/status", { credentials: "same-origin", cache: "no-store" });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || "Nije moguće preuzeti poreske oznake.");
+      const normalize = (rows) => (Array.isArray(rows) ? rows : []).map(row => ({
+        label: String(row.oznaka || row.label || row.name || "").trim(),
+        rate: row.stopa ?? row.rate ?? null,
+        category: String(row.kategorija || row.category || "").trim()
+      })).filter(row => row.label);
+      const actual = normalize(data.oznake);
+      const sample = actual.length ? [] : normalize(data.primer?.oznake);
+      return { labels: actual.length ? actual : sample, isExample: actual.length === 0 && sample.length > 0, status: data };
+    })().catch(error => { taxInfoPromise = null; throw error; });
+    return taxInfoPromise;
+  }
+  function fillTaxSelect(select, info, selected = "") {
+    select.innerHTML = '<option value="">Učitavanje oznaka...</option>';
+    select.disabled = true;
+    if (!info.labels.length) {
+      select.innerHTML = '<option value="">Nema dostupnih poreskih oznaka</option>';
+      return;
+    }
+    select.innerHTML = '<option value="">Izaberite poresku oznaku</option>' + info.labels.map(item => {
+      const rate = item.rate === null || item.rate === undefined ? "" : " · " + String(item.rate).replace(".", ",") + "%";
+      const category = item.category ? " — " + item.category : "";
+      return '<option value="' + escapeHtml(item.label) + '">' + escapeHtml(item.label + rate + category + (info.isExample ? " (PROBNO)" : "")) + '</option>';
+    }).join("");
+    if (selected && !info.labels.some(item => item.label === selected)) {
+      select.insertAdjacentHTML("beforeend", '<option value="' + escapeHtml(selected) + '">' + escapeHtml(selected + " — nije dostupna u trenutnom statusu") + '</option>');
+    }
+    select.value = selected;
+    select.disabled = false;
+  }
   function money(n) { return (Number(n)||0).toLocaleString("sr-RS",{minimumFractionDigits:2,maximumFractionDigits:2})+" RSD"; }
   function escapeHtml(s) { return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
   async function init(active) {
@@ -41,5 +76,5 @@
   function openMenu(){$("sidebar").classList.add("show");$("sidebar-shade").classList.add("show");}
   function closeMenu(){$("sidebar").classList.remove("show");$("sidebar-shade").classList.remove("show");}
   document.addEventListener("keydown",e=>{if(e.key==="Escape")closeMenu();});
-  window.MONO={init,getProducts,saveProducts,getCarts,saveCarts,getCart,saveCart,money,escapeHtml,userKey,getUser:()=>currentUser};
+  window.MONO={init,getProducts,saveProducts,getCarts,saveCarts,getCart,saveCart,money,escapeHtml,userKey,getUser:()=>currentUser,loadTaxLabels,fillTaxSelect};
 })();
