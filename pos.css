@@ -448,3 +448,32 @@ td.num,th.num{text-align:right}
 .thermal-small{margin-top:4px;color:#555;font-size:7px;line-height:1.4}
 @media(max-width:1100px){.kasa-payment .receipt-preview{min-height:430px}.thermal-preview{min-height:390px}}
 @media(max-width:650px){.kasa-payment .receipt-preview{min-height:450px}.thermal-paper{max-width:360px}}
+
+/* FiscalAPI original journal and honest pre-issue state */
+.kasa-payment .fiscal-status-panel{flex:1;min-height:0;display:flex;flex-direction:column;padding:10px 4px 4px}
+.fiscal-status-panel .preview-heading{display:flex;align-items:center;justify-content:space-between;padding:1px 2px 10px}
+.fiscal-state{padding:4px 7px;background:#fff2df;color:#9a5b12;font-size:8px;font-weight:800;letter-spacing:.06em}
+.fiscal-status-content{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:18px 13px;text-align:center;background:#f7f9fa;border:1px solid #dce5e8}
+.fiscal-status-icon{width:48px;height:48px;display:grid;place-items:center;margin-bottom:14px;border-radius:50%;background:#e5edf0;color:#607985;font-size:24px}
+.fiscal-status-content h2{margin:0 0 9px;color:#263e4b;font-size:14px;line-height:1.4}
+.fiscal-status-content p{max-width:280px;margin:0 0 10px;color:#687d88;font-size:10px;line-height:1.65}
+.fiscal-status-content .fiscal-status-note{margin:5px 0 0;padding-top:10px;border-top:1px solid #dfe7ea;color:#81919a;font-size:9px}
+.fiscal-paper{width:76mm;max-width:100%;margin:0 auto;padding:4mm;background:#fff;color:#111;font-family:"Courier New",monospace;box-shadow:none}
+.fiscal-original-label{margin-bottom:8px;padding:5px 0;border-bottom:1px dashed #777;text-align:center;font:700 8px Arial,sans-serif;letter-spacing:.04em}
+.fiscal-original-journal{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font:10px/1.35 "Courier New",monospace;color:#111}
+.fiscal-original-qr{display:flex;justify-content:center;margin:8px 0}
+.fiscal-original-qr img{display:block;width:34mm;height:34mm;object-fit:contain}
+.fiscal-original-link{text-align:center;margin:7px 0;font:9px Arial,sans-serif;overflow-wrap:anywhere}
+.fiscal-no-journal{padding:12px;border:1px solid #d99b45;background:#fff8eb;color:#754b16;font:11px/1.5 Arial,sans-serif}
+@media print{
+ @page{size:80mm auto;margin:2mm}
+ html,body{width:80mm!important;margin:0!important;padding:0!important;background:#fff!important}
+ body>*:not(main){display:none!important}
+ main.page{display:block!important;width:80mm!important;margin:0!important;padding:0!important}
+ main.page>*:not(.receipt){display:none!important}
+ .receipt{display:block!important;width:76mm!important;margin:0 auto!important;padding:0!important}
+ .fiscal-paper{width:76mm!important;max-width:none!important;margin:0!important;padding:0!important;box-shadow:none!important}
+ .fiscal-original-label{font-size:7px}
+ .fiscal-original-journal{font-size:9px;line-height:1.25}
+ .fiscal-original-qr img{width:30mm;height:30mm}
+}
