@@ -348,6 +348,7 @@ app.post("/api/fiskal/receipt", async (req, res) => {
       ...(refund ? { referentDocumentNumber: String(ref.number), referentDocumentDT: String(ref.date) } : {}),
       ...paymentPayload,
       items,
+      adText: String(req.body.footer || "").slice(0, 120) || undefined,
       cashier: String(req.body.cashier || "").slice(0, 50) || undefined
     };
     const endpoint = (training ? "/api/racuni/obuka" : "/api/racuni") + (refund ? "/refundacija" : "");

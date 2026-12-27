@@ -14,3 +14,33 @@ body{font-family:var(--bs-body-font-family);font-variant-numeric:tabular-nums}
 /* prijava i registracija */
 .login{width:min(380px,calc(100% - 32px));margin-inline:auto;padding:28px;background:#fff;border:1px solid #d5dde8;border-top:4px solid #0a1042;border-radius:6px}
 .form-control:focus,.form-select:focus{box-shadow:0 0 0 .25rem rgba(18,104,201,.25)}
+
+/* Novi izgled: tamna petrolej boja kase, beli papir, ćilibar za naplatu */
+@import url("https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&display=swap");
+:root{--navy:#0d3b3a;--blue:#0f766e;--blue2:#0b5c56;--canvas:#eef2f1;--line:#d8e2df;--bs-primary:#0f766e;--bs-primary-rgb:15,118,110;--bs-body-font-family:"Manrope","Segoe UI",system-ui,sans-serif}
+body{background:var(--canvas)!important;color:#14282a}
+.btn-primary{--bs-btn-bg:#0f766e;--bs-btn-border-color:#0f766e;--bs-btn-hover-bg:#0b5c56;--bs-btn-hover-border-color:#0b5c56;--bs-btn-active-bg:#0d3b3a;--bs-btn-disabled-bg:#0f766e;--bs-btn-disabled-border-color:#0f766e}
+.app-header,.zaglavlje,header:not(.zaglavlje){background:#0d3b3a!important;border-bottom:4px solid #f2a93b!important;box-shadow:none}
+header h2{color:#fff!important}
+.page-kicker,.kasa-eyebrow{display:none!important}
+.page-title h1,.naslov h1{color:#0d3b3a;font-weight:800;letter-spacing:-.02em}
+.panel,.kartica,.stat-card,.main,.login.card{background:#fff;border:1px solid #d8e2df!important;border-radius:14px!important;box-shadow:0 1px 2px #0d3b3a0d!important}
+.login.card{border-top:5px solid #f2a93b!important}
+.btn,.form-control,.form-select,input,select{border-radius:10px!important}
+.sidebar{background:#0d3b3a!important;color:#fff}
+.sidebar-top,.sidebar-vrh strong{color:#fff!important}
+.nav-list a,.meni-linkovi a{color:#cfe3df!important}
+.nav-list a:hover,.nav-list a.active,.meni-linkovi a:hover,.meni-linkovi a.aktivno{background:#ffffff1a!important;color:#fff!important}
+th{background:#eef6f4!important}
+.kasa-screen .kasa-workspace{gap:14px;padding:14px}
+.kasa-receipt,.kasa-payment,.kasa-catalog{border-radius:16px!important;border-color:#d8e2df!important;box-shadow:none!important}
+.kasa-catalog{background:#e3ece9!important}
+.kasa-product-tile,.kasa-product-tile[class*="tile-"]{background:#fff!important;border:1px solid #cfdeda!important;border-bottom:4px solid #0f766e!important;border-radius:12px!important;box-shadow:none!important}
+.kasa-product-tile strong,.kasa-product-tile b{color:#14282a!important}
+.kasa-product-tile small{color:#5d7370!important}
+.kasa-product-tile .tile-mark{background:#e3f1ee!important;border:0;color:#0f766e!important}
+.pay-tile{border-radius:12px;min-height:62px;font-size:13px!important}
+.pay-tile.cash{background:#f2a93b!important;color:#2b1b00!important}
+.pay-tile.card{background:#0f766e!important}
+.pay-tile.other{background:#0d3b3a!important}
+.receipt-total strong,.cart-total strong{font-size:1.7rem;color:#0d3b3a}

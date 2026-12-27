@@ -3,7 +3,7 @@
 <link rel="icon" href="/favikon.svg"><link rel="stylesheet" href="/pos.css"><link rel="stylesheet" href="/theme.css">
 </head><body>
 <header class="app-header"><button class="menu-toggle" id="menu-toggle" aria-label="Otvori meni">☰</button><img class="brand" src="/logo.svg" alt="MONO.ESIR"><div class="header-right"><span class="header-name" id="header-name">Učitavanje...</span><button class="avatar" id="avatar" title="Promeni profilnu sliku">?</button><input id="avatar-file" type="file" accept="image/png,image/jpeg,image/webp" hidden></div></header>
-<div class="sidebar-shade" id="sidebar-shade"></div><aside class="sidebar" id="sidebar"><div class="sidebar-top">MONO.ESIR <button class="sidebar-close" id="sidebar-close">×</button></div><nav class="nav-list"><a href="/pocetna/" data-nav="pocetna">Početna</a><a href="/kasa/" data-nav="kasa">Kasa</a><a href="/artikli/" data-nav="artikli">Artikli</a><a href="/podesavanja/" data-nav="podesavanja">Podešavanja</a><a href="/izdati-racuni/" data-nav="racuni">Izdati računi</a><a href="/izvestaji/" data-nav="izvestaji">Izveštaji</a></nav><button class="logout" id="logout">Odjavi se</button></aside>
+<div class="sidebar-shade" id="sidebar-shade"></div><aside class="sidebar" id="sidebar"><div class="sidebar-top">MONO.ESIR <button class="sidebar-close" id="sidebar-close">×</button></div><nav class="nav-list"><a href="/pocetna/" data-nav="pocetna">Početna</a><a href="/kasa/" data-nav="kasa">Kasa</a><a href="/artikli/" data-nav="artikli">Artikli</a><a href="/podesavanja/" data-nav="podesavanja">Podešavanja</a><a href="/firma/" data-nav="firma">Firma i porezi</a><a href="/izdati-racuni/" data-nav="racuni">Izdati računi</a><a href="/izvestaji/" data-nav="izvestaji">Izveštaji</a></nav><button class="logout" id="logout">Odjavi se</button></aside>
 <main class="page"><div class="page-title"><div><div class="page-kicker">ZAVRŠETAK PRODAJE</div><h1>Naplata</h1><p>Pregledajte stavke i rasporedite iznos na načine plaćanja.</p></div><a href="/kasa/" class="btn btn-outline-secondary secondary">← Povratak u kasu</a></div>
 <div class="checkout-layout">
 <section class="cart-area">
@@ -30,7 +30,7 @@ $("book-receipt").onclick=async()=>{
  if(cart.items.some(x=>!x.taxLabel))return alert("Izaberite poresku oznaku za svaku stavku u tabeli. Za probni račun možete koristiti oznake označene kao PROBNO.");
  const button=$("book-receipt");button.disabled=true;button.textContent="Šaljem FiskalAPI-ju...";
  try{
-   const response=await fetch("/api/fiskal/receipt",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({cart,payments,cashier:(MONO.getUser()||{}).ownerName||"",training:cart.promet==="Obuka"})});
+   const response=await fetch("/api/fiskal/receipt",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({footer:JSON.parse(localStorage.getItem("mono_company_"+MONO.userKey())||"{}").footer||"",cart,payments,cashier:(MONO.getUser()||{}).ownerName||"",training:cart.promet==="Obuka"})});
    const result=await response.json();
    if(!response.ok||!result.ok)throw new Error(result.error||"FiskalAPI nije prihvatio račun.");
    const fiscal=result.receipt||{};
