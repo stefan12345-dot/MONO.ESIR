@@ -49,6 +49,7 @@
   }
   function money(n) { return (Number(n)||0).toLocaleString("sr-RS",{minimumFractionDigits:2,maximumFractionDigits:2})+" RSD"; }
   function escapeHtml(s) { return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+  let receiptSettings={template:"obican",header:"",footer:""};
   async function init(active) {
     const res=await fetch("/api/auth/me",{credentials:"same-origin",cache:"no-store"});
     if(res.status===401){location.replace("/");return false;}
@@ -77,6 +78,7 @@
     showAvatar(localStorage.getItem("mono_avatar_"+userKey()));
     document.querySelectorAll("[data-nav]").forEach(a=>{if(a.dataset.nav===active)a.classList.add("active");});
     decorate();
+    try{const r=await fetch("/api/receipt-settings",{cache:"no-store"});if(r.ok)receiptSettings=await r.json();}catch(e){}
     return true;
   }
   function showAvatar(src){const el=$("avatar");if(src){el.innerHTML="";const img=document.createElement("img");img.src=src;img.alt="Profilna slika";el.appendChild(img);}else{el.textContent=(document.getElementById("header-name").textContent||"?").split(/\s+/).slice(0,2).map(x=>x[0]).join("").toUpperCase();}}
@@ -88,16 +90,21 @@
     const qr=typeof f.qrKod==="string"&&f.qrKod?(f.qrKod.startsWith("data:")?f.qrKod:"data:image/gif;base64,"+f.qrKod):"";
     box.classList.add("receipt");box.style.display="block";box.hidden=false;
     if(!journal){box.textContent="FiskalAPI nije poslao žurnal za ovaj račun.";return;}
-    box.innerHTML='<div class="fiscal-paper"><pre class="fiscal-original-journal">'+escapeHtml(journal)+'</pre>'+(qr?'<div class="fiscal-original-qr"><img alt="QR kod" src="'+escapeHtml(qr)+'"></div>':'')+'</div><div class="receipt-actions no-print"><button class="btn btn-primary" data-a="print">Štampaj</button><button class="btn btn-outline-secondary" data-a="png">Sačuvaj sliku</button><button class="btn btn-outline-secondary" data-a="pdf">Sačuvaj PDF</button></div>';
+    const look=receiptSettings,extra=(t,c)=>t?'<div class="receipt-extra '+c+'">'+escapeHtml(t)+'</div>':'';
+    box.innerHTML='<div class="fiscal-paper tpl-'+escapeHtml(look.template)+'">'+extra(look.header,"top")+'<pre class="fiscal-original-journal">'+escapeHtml(journal)+'</pre>'+(qr?'<div class="fiscal-original-qr"><img alt="QR kod" src="'+escapeHtml(qr)+'"></div>':'')+extra(look.footer,"bottom")+'</div><div class="receipt-actions no-print"><button class="btn btn-primary" data-a="print">Štampaj</button><button class="btn btn-outline-secondary" data-a="png">Sačuvaj sliku</button><button class="btn btn-outline-secondary" data-a="pdf">Sačuvaj PDF</button></div>';
     const name="racun-"+String(invoice.number||"test").replace(/[^\w-]/g,"_");
     async function canvas(){
       const lines=journal.split(/\r?\n/),c=document.createElement("canvas"),x=c.getContext("2d"),font='18px "Courier New",monospace';
       x.font=font;const w=Math.ceil(Math.max(360,...lines.map(l=>x.measureText(l).width)))+40;
       let img=null;if(qr){img=new Image();img.src=qr;await img.decode();}
-      c.width=w;c.height=lines.length*23+40+(img?300:0);
+      x.font=font;
+      const wrap=t=>t?t.split("\n").flatMap(l=>l.match(new RegExp(".{1,"+Math.floor((w-40)/x.measureText("0").width)+"}","g"))||[""]):[];
+      const top=wrap(receiptSettings.header),bottom=wrap(receiptSettings.footer),y0=top.length?top.length*23+16:0,y1=y0+lines.length*23+40+(img?300:0);
+      c.width=w;c.height=y1+(bottom.length?bottom.length*23+16:0);
       x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.fillStyle="#000";x.font=font;
-      lines.forEach((l,i)=>x.fillText(l,20,36+i*23));
-      if(img){x.imageSmoothingEnabled=false;x.drawImage(img,(w-280)/2,lines.length*23+40,280,280);}
+      lines.forEach((l,i)=>x.fillText(l,20,y0+36+i*23));
+      x.textAlign="center";top.forEach((l,i)=>x.fillText(l,w/2,30+i*23));bottom.forEach((l,i)=>x.fillText(l,w/2,y1+i*23));
+      if(img){x.imageSmoothingEnabled=false;x.drawImage(img,(w-280)/2,y0+lines.length*23+40,280,280);}
       return c;
     }
     box.querySelector('[data-a="print"]').onclick=()=>window.print();

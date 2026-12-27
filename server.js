@@ -50,6 +50,15 @@ function getDatabase() {
       `);
       await db.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_users_username ON users(username)");
       await db.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_users_pib ON users(pib)");
+      await db.execute(`
+CREATE TABLE IF NOT EXISTS receipt_settings (
+  user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  template TEXT NOT NULL DEFAULT 'obican' CHECK (template IN ('obican','linije','istaknut','kompaktan')),
+  header TEXT NOT NULL DEFAULT '' CHECK (length(header) <= 300),
+  footer TEXT NOT NULL DEFAULT '' CHECK (length(footer) <= 300),
+  updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+`);
     })().catch(error => {
       dbReady = undefined;
       throw error;
@@ -249,6 +258,44 @@ app.get("/api/auth/me", async (req, res) => {
   }
 });
 
+const RECEIPT_TEMPLATES = ["obican", "linije", "istaknut", "kompaktan"];
+
+app.get("/api/receipt-settings", async (req, res) => {
+  try {
+    const userId = readSession(req);
+    if (!userId) return jsonError(res, 401, "Niste prijavljeni.");
+    const database = await getDatabase();
+    const result = await database.execute({ sql: "SELECT template, header, footer FROM receipt_settings WHERE user_id = ?", args: [userId] });
+    const row = result.rows[0];
+    return res.json({ template: row?.template || "obican", header: row?.header || "", footer: row?.footer || "" });
+  } catch (error) {
+    console.error("Receipt settings error:", error.message);
+    return jsonError(res, 500, "Nije moguće učitati izgled računa.");
+  }
+});
+
+app.put("/api/receipt-settings", async (req, res) => {
+  try {
+    const userId = readSession(req);
+    if (!userId) return jsonError(res, 401, "Niste prijavljeni.");
+    const template = String(req.body?.template || "");
+    const header = String(req.body?.header || "").replace(/\r\n/g, "\n").trim();
+    const footer = String(req.body?.footer || "").replace(/\r\n/g, "\n").trim();
+    if (!RECEIPT_TEMPLATES.includes(template)) return jsonError(res, 400, "Nepoznat šablon.");
+    if (header.length > 300 || footer.length > 300) return jsonError(res, 400, "Zaglavlje i podnožje mogu imati najviše 300 karaktera.");
+    const database = await getDatabase();
+    await database.execute({
+      sql: `INSERT INTO receipt_settings (user_id, template, header, footer) VALUES (?, ?, ?, ?)
+            ON CONFLICT(user_id) DO UPDATE SET template = excluded.template, header = excluded.header, footer = excluded.footer, updated_at = CURRENT_TIMESTAMP`,
+      args: [userId, template, header, footer]
+    });
+    return res.json({ template, header, footer });
+  } catch (error) {
+    console.error("Receipt settings error:", error.message);
+    return jsonError(res, 500, "Izgled računa nije sačuvan.");
+  }
+});
+
 app.post("/api/auth/logout", (_req, res) => {
   res.setHeader("Set-Cookie", makeCookie("", 0));
   return res.json({ ok: true });
@@ -387,7 +434,7 @@ app.use("/api", (_req, res) => jsonError(res, 404, "API ruta nije pronađena."))
 app.use((req, res, next) => {
   let p;
   try { p = decodeURIComponent(req.path).toLowerCase(); } catch { return res.sendStatus(400); }
-  if (/^\/+(server\.js|package(-lock)?\.json|readme\.md|node_modules)(\/|$)/.test(p)) return res.sendStatus(404);
+  if (/^\/+(server\.js|package(-lock)?\.json|sql|readme\.md|node_modules)(\/|$)/.test(p)) return res.sendStatus(404);
   return next();
 });
 app.use(express.static(process.cwd(), { extensions: ["html"] }));
