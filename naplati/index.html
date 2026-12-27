@@ -45,6 +45,18 @@ const sync=()=>{if(payments.length===1)payments[0].amount=due();renderPayments()
 function update(){const sub=subtotal(),disc=sub*discount()/100,d=due(),paid=sumPaid(),diff=d-paid;$("subtotal").textContent=MONO.money(sub);$("discount-value").textContent=MONO.money(disc);$("due").textContent=MONO.money(d);$("paid").textContent=MONO.money(paid);$("difference").textContent=MONO.money(diff);$("difference").style.color=Math.abs(diff)<.009?"#16845b":diff>0?"#b45309":"#c43b45";$("book-receipt").disabled=!cart.items.length||!payments.length||(cart.promet==="Avans"?!(paid>0&&diff>-.009):Math.abs(diff)>.009);}
 $("discount").oninput=sync;$("free-receipt").onchange=sync;
 $("empty-cart").onclick=()=>{if(!confirm("Isprazniti korpu?"))return;cart.items=[];MONO.saveCart(cart);renderRows();sync();};
+// Posle izdavanja: opcije i pregled ispod rekapitulacije, a prodaja se zaključava.
+function afterSale(invoice){
+ document.querySelector(".cart-area").inert=true;
+ const aside=$("book-receipt").closest("aside");aside.style.position="static";$("book-receipt").hidden=true;
+ aside.insertAdjacentHTML("beforeend",'<div id="after-sale"><p class="alert alert-success">Račun je izdat.</p><div id="sale-actions"></div><details class="mt-3"><summary>Pregled računa</summary><div class="receipt"></div></details><a class="btn btn-primary w-100 mt-3" href="/kasa/">Nova prodaja</a></div>');
+ const box=aside.querySelector("#after-sale .receipt");MONO.showReceipt(box,invoice);
+ const paper=box.querySelector(".fiscal-paper"),actions=box.querySelector(".receipt-actions");if(!paper)return;
+ const button=(label,onclick)=>{const b=document.createElement("button");b.type="button";b.className="btn btn-outline-secondary";b.textContent=label;if(onclick)b.onclick=onclick;else b.disabled=true;actions.appendChild(b);};
+ button("Vidi račun",()=>MONO.openReceipt(invoice));button("E-mail (uskoro)");
+ $("sale-actions").appendChild(actions);
+ const copy=document.createElement("div");copy.id="print-box";copy.appendChild(paper.cloneNode(true));document.body.appendChild(copy);
+}
 $("book-receipt").onclick=async()=>{
  if(!cart.items.length)return alert("Korpa je prazna.");
  if(cart.promet==="Avans"?!(sumPaid()>0&&sumPaid()<=due()+.009):Math.abs(due()-sumPaid())>.009)return alert("Zbir načina plaćanja mora biti jednak iznosu za naplatu.");
@@ -60,7 +72,7 @@ $("book-receipt").onclick=async()=>{
    const invoice={company,number:fiscal.brojRacuna||"TEST-RAČUN",date:fiscal.sdcDateTime||new Date().toISOString(),cart,payments,subtotal:subtotal(),discount:discount(),due:cart.promet==="Avans"?sumPaid():due(),full:due(),note:$("note").value.trim(),fiscal,mode:result.mode||"test"};
    const done=MONO.getCarts();delete done[cart.id];MONO.saveCarts(done);
    const old=JSON.parse(localStorage.getItem("mono_completed_"+MONO.userKey())||"[]");old.push(invoice);localStorage.setItem("mono_completed_"+MONO.userKey(),JSON.stringify(old));
-   button.textContent="Fiskalizovano u test režimu";MONO.openReceipt(invoice,{onClose:()=>location.href="/kasa/"});
+   button.textContent="Fiskalizovano u test režimu";afterSale(invoice);
    setTimeout(()=>window.print(),300);
  }catch(error){
    alert("Račun NIJE fiskalizovan.\n\n"+error.message+"\n\nKorpa je sačuvana, možete ispraviti podatke i pokušati ponovo.");

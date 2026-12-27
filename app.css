@@ -120,3 +120,11 @@ body.receipt-open>*:not(.receipt-modal){display:none!important}
 .receipt-modal .receipt{display:block;width:76mm}
 .fiscal-paper.tpl-linije,.fiscal-paper.tpl-istaknut{padding:6px}
 }
+
+/* naplata posle izdavanja */
+#after-sale{margin-top:16px}#after-sale summary{cursor:pointer;font-weight:700}#after-sale details .receipt{margin-top:10px}
+#print-box{display:none}
+@media print{
+body:has(#print-box):not(.receipt-open)>*:not(#print-box){display:none!important}
+body:not(.receipt-open)>#print-box{display:block;width:76mm}
+}
