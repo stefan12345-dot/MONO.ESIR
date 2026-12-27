@@ -12,15 +12,19 @@
   ring.innerHTML = "<i></i>";
   document.body.appendChild(ring);
 
-  let busy = 0, leaving = false, timer = null, leaveTimer = null;
+  let busy = 0, leaving = false, timer = null, leaveTimer = null, hideTimer = null;
   function update() {
     const want = busy > 0 || leaving;
+    if (want) { clearTimeout(hideTimer); hideTimer = null; }
     if (!want) {
-      clearTimeout(timer); timer = null;
-      if (ring.classList.contains("on")) { ring.classList.remove("on"); try { ring.hidePopover(); } catch {} }
+      // sačekaj malo: zahtevi idu jedan za drugim, ring ne sme da se gasi i pali između njih
+      if (!hideTimer) hideTimer = setTimeout(() => {
+        hideTimer = null; clearTimeout(timer); timer = null;
+        if (ring.classList.contains("on")) { ring.classList.remove("on"); try { ring.hidePopover(); } catch {} }
+      }, 250);
     } else if (!timer && !ring.classList.contains("on")) {
       // kratko kašnjenje da ne treperi kod brzih zahteva
-      timer = setTimeout(() => { timer = null; ring.classList.add("on"); try { ring.showPopover(); } catch {} }, 120);
+      timer = setTimeout(() => { timer = null; if (busy > 0 || leaving) { ring.classList.add("on"); try { ring.showPopover(); } catch {} } }, 120);
     }
   }
   const start = () => { busy++; update(); };
