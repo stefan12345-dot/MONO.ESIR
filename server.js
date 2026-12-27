@@ -298,7 +298,9 @@ app.post("/api/fiskal/receipt", async (req, res) => {
     const { cart, payments, training = false } = req.body || {};
     const ref = req.body?.referent;
     const refund = cart?.racun === "Refundacija";
-    if (cart?.promet === "Avans") return jsonError(res, 400, "Avans još nije podržan. Račun nije poslat.");
+    const advance = cart?.promet === "Avans";
+    const closing = req.body?.closing;
+    if (closing && !(ref?.number && ref?.date && Number(closing.advance) > 0)) return jsonError(res, 400, "Nedostaju podaci o avansu.");
     if (refund && !(ref?.number && ref?.date)) return jsonError(res, 400, "Refundacija se pokreće iz stranice Izdati računi.");
     if (!cart || !Array.isArray(cart.items) || !cart.items.length) return jsonError(res, 400, "Račun nema stavke.");
     if (!Array.isArray(payments) || !payments.length) return jsonError(res, 400, "Nedostaju načini plaćanja.");
@@ -338,20 +340,39 @@ app.post("/api/fiskal/receipt", async (req, res) => {
       const totalAmount = Math.round((item.totalAmount - share) * 100) / 100;
       return { ...item, unitPrice: Math.round((totalAmount / item.quantity) * 100) / 100, totalAmount };
     });
-    const paymentPayload = normalizedPayments.length === 1
+    let lines = items;
+    if (advance) {
+      const names = { "Ђ": "10: Аванс", "Е": "11: Аванс", "Г": "12: Аванс", "А": "13: Аванс" };
+      const sums = {};
+      for (const item of items) sums[item.labels[0]] = (sums[item.labels[0]] || 0) + item.totalAmount;
+      if (Object.keys(sums).some(label => !names[label])) return jsonError(res, 400, "Avans podržava samo oznake Ђ, Е, Г i А.");
+      lines = Object.entries(sums).map(([label, sum]) => {
+        const amount = Math.round(sum * 100) / 100;
+        return { name: names[label], quantity: 1, unitPrice: amount, totalAmount: amount, labels: [label] };
+      });
+    }
+    if (closing) {
+      const rest = Math.max(0, Math.round((paid - Number(closing.advance)) * 100) / 100);
+      normalizedPayments.splice(0, normalizedPayments.length, { paymentType: normalizedPayments[0].paymentType, amount: rest });
+    }
+    const paymentPayload = closing ? { payments: normalizedPayments } : normalizedPayments.length === 1
       ? { paymentType: normalizedPayments[0].paymentType }
       : { payments: normalizedPayments };
     const transactionId = String(cart.id || "").replace(/[^a-zA-Z0-9._-]/g, "").slice(0, 80);
     if (!transactionId) return jsonError(res, 400, "Nedostaje jedinstveni ID transakcije.");
     const payload = {
       transactionId: refund ? transactionId + "-ref" : transactionId,
-      ...(refund ? { referentDocumentNumber: String(ref.number), referentDocumentDT: String(ref.date) } : {}),
+      ...(refund || closing ? { referentDocumentNumber: String(ref.number), referentDocumentDT: String(ref.date) } : {}),
       ...paymentPayload,
-      items,
-      adText: String(req.body.footer || "").slice(0, 120) || undefined,
+      items: lines,
+      adText: [
+        advance ? "Аванс за: " + rawItems.map(item => item.name).join(", ") : "",
+        closing ? "Аванс: " + String(closing.number) + " од " + String(closing.date).slice(0, 10) : "",
+        String(req.body.footer || "").slice(0, 120)
+      ].filter(Boolean).join("\n").slice(0, 500) || undefined,
       cashier: String(req.body.cashier || "").slice(0, 50) || undefined
     };
-    const endpoint = (training ? "/api/racuni/obuka" : "/api/racuni") + (refund ? "/refundacija" : "");
+    const endpoint = (training ? "/api/racuni/obuka" : advance ? "/api/racuni/avans" : "/api/racuni") + (refund ? "/refundacija" : "");
     const data = await fiskalApiFetch(endpoint, { method: "POST", body: JSON.stringify(payload) });
     return res.json({ ok: true, mode: data.mode || "test", receipt: data });
   } catch (error) {

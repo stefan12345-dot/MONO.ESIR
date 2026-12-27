@@ -88,7 +88,7 @@
  function goPay(method){
    if(!cart.items.length)return alert("Korpa je prazna.");
    cart.promet=$("vrsta-prometa").value;cart.racun=$("vrsta-racuna").value;
-   if(cart.racun!=="Prodaja"||cart.promet==="Avans")return alert(cart.promet==="Avans"?"Avans još nije podržan.":"Refundaciju pokrenite na stranici Izdati računi.");
+   if(cart.racun!=="Prodaja")return alert("Refundaciju pokrenite na stranici Izdati računi.");
    MONO.saveCart(cart);
    location.href="/naplati/?id="+encodeURIComponent(cart.id)+(method?"&method="+encodeURIComponent(method):"");
  }
