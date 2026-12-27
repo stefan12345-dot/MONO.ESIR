@@ -76,6 +76,7 @@
     menu.querySelector("button").onclick=()=>$("logout").click();
     showAvatar(localStorage.getItem("mono_avatar_"+userKey()));
     document.querySelectorAll("[data-nav]").forEach(a=>{if(a.dataset.nav===active)a.classList.add("active");});
+    decorate();
     return true;
   }
   function showAvatar(src){const el=$("avatar");if(src){el.innerHTML="";const img=document.createElement("img");img.src=src;img.alt="Profilna slika";el.appendChild(img);}else{el.textContent=(document.getElementById("header-name").textContent||"?").split(/\s+/).slice(0,2).map(x=>x[0]).join("").toUpperCase();}}
@@ -106,6 +107,21 @@
       const c=await canvas(),h=80*c.height/c.width,pdf=new window.jspdf.jsPDF({unit:"mm",format:[80,h],orientation:h>=80?"p":"l"});
       pdf.addImage(c.toDataURL("image/png"),"PNG",0,0,80,h);pdf.save(name+".pdf");
     };
+  }
+  function decorate(){
+    const nav={"/pocetna/":"house","/kasa/":"cash-register","/artikli/":"box-open","/izdati-racuni/":"receipt","/izvestaji/":"chart-column","/podesavanja/":"gear","/firma/":"building"};
+    const icon=n=>'<i class="fa-solid fa-'+n+' fa-fw" aria-hidden="true"></i>';
+    document.querySelectorAll(".nav-list a").forEach(a=>{const n=nav[a.getAttribute("href")];if(!n)return;const text=a.textContent.trim();a.innerHTML=icon(n)+"<span>"+text+"</span>";a.title=text;});
+    document.querySelectorAll(".tiles a, .user-menu a").forEach(a=>{const n=nav[a.getAttribute("href")];if(n)a.insertAdjacentHTML("afterbegin",icon(n)+" ");});
+    const words=[["Odjavi","right-from-bracket"],["Novi artikal","plus"],["Sačuvaj sliku","image"],["Sačuvaj PDF","file-pdf"],["Sačuvaj","floppy-disk"],["Štampaj","print"],["Izmeni","pen"],["Obriši","trash"],["Isprazni korpu","trash"],["Uknjiži","print"],["Dodaj","plus"],["Zatvori avans","check-double"],["Refundiraj","rotate-left"],["Račun","receipt"],["Promeni profilnu","camera"]];
+    const buttons=()=>document.querySelectorAll(".btn, .small-btn, .user-menu button").forEach(b=>{if(b.querySelector("i"))return;const w=words.find(x=>b.textContent.includes(x[0]));if(w){b.textContent=b.textContent.replace(/[＋←→]/g,"").trim();b.insertAdjacentHTML("afterbegin",icon(w[1])+" ");}});
+    buttons();new MutationObserver(buttons).observe(document.body,{childList:true,subtree:true});
+    const toggle=document.createElement("button");toggle.type="button";toggle.className="collapse-btn";toggle.setAttribute("aria-label","Suzi ili proširi meni");toggle.innerHTML=icon("bars");
+    document.querySelector(".app-header").prepend(toggle);
+    const set=v=>document.body.classList.toggle("mini",v);
+    set(localStorage.getItem("mono_menu_mini")==="1");
+    toggle.onclick=()=>{const v=!document.body.classList.contains("mini");set(v);localStorage.setItem("mono_menu_mini",v?"1":"0");};
+    $("menu-toggle").innerHTML=icon("bars");
   }
   window.MONO={showReceipt,init,getProducts,saveProducts,getCarts,saveCarts,getCart,saveCart,money,escapeHtml,userKey,getUser:()=>currentUser,loadTaxLabels,fillTaxSelect};
 })();

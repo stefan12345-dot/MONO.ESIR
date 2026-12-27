@@ -46,3 +46,37 @@ input:not([type=checkbox]):not([type=file]),select{min-height:42px;border:1px so
 .header-right{position:relative}.user-menu{position:absolute;right:0;top:48px;min-width:190px;display:grid;padding:6px;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px #0002;z-index:20}.user-menu[hidden]{display:none}.user-menu a,.user-menu button{padding:10px 12px;border:0;background:none;text-align:left;color:var(--ink);text-decoration:none;font-weight:600;border-radius:8px}.user-menu a:hover,.user-menu button:hover{background:var(--bg)}
 .fiscal-paper{background:#fff;width:max-content;max-width:100%;margin:0 auto;padding:12px;overflow:auto}.receipt-actions{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:14px}
 @media print{.no-print,.receipt-actions{display:none!important}.fiscal-paper{width:76mm;padding:0}}
+
+/* ikonice, uzak meni */
+.collapse-btn{border:0;background:none;color:inherit;font-size:20px;width:40px;height:40px}
+.nav-list a{display:flex;align-items:center;gap:12px}
+.sidebar,.app-header,.page,.kasa-workspace{transition:width .2s,margin .2s}
+@media(min-width:901px){body.mini .sidebar{width:72px;padding:20px 10px}body.mini .sidebar-top,body.mini .nav-list span{display:none}body.mini .nav-list a{justify-content:center;font-size:18px}body.mini .app-header,body.mini .page,body.mini .kasa-workspace{margin-left:72px}}
+/* desna strana kase */
+.kasa-catalog .kasa-search{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:4px 14px;margin-bottom:12px}
+.kasa-catalog .kasa-search input{border:0!important;outline:0}
+.kasa-receipt{padding:0;overflow:hidden;border:1px solid var(--line);border-bottom:0}
+.kasa-selectors{margin:0;padding:12px 14px;background:#f8f9fc;border-bottom:1px solid var(--line)}
+.receipt-head{margin:0;padding:12px 14px 4px}
+.receipt-table-wrap{padding:0 6px}.kasa-table thead{display:none}
+.receipt-bottom{padding:0}
+.receipt-tools{margin:0;padding:8px 14px;border-top:1px solid var(--line);order:1}
+.receipt-bottom{display:flex;flex-direction:column}
+.receipt-total{order:2;background:#101c3d;color:#fff;border:0;padding:16px 18px}.receipt-total strong{font-size:32px}
+.kasa-payment{padding:12px;background:#101c3d}.payment-actions .pay-tile{display:flex;gap:8px;align-items:center;justify-content:center;font-size:15px}
+.pay-tile.other{background:#ffffff1f}
+.mobile-bar{display:none}
+@media(max-width:900px){
+.app-header,body.mini .app-header{margin:0;background:#101c3d;color:#fff;border:0;padding:0 12px}
+.collapse-btn{display:none}.menu-toggle{display:block;width:40px}
+.brand{display:block;width:120px}
+.sidebar{background:#101c3d;width:270px}.sidebar-top{display:flex;justify-content:space-between;align-items:center}
+.kasa-workspace{padding:10px 10px 90px}
+.product-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;overflow:visible}
+.kasa-product-tile{min-height:110px;padding:10px}
+.kasa-receipt{border-radius:16px 16px 0 0;flex:none}.receipt-table-wrap{min-height:90px}
+.kasa-payment{border-radius:0 0 16px 16px}
+.mobile-bar{display:flex;position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:9;justify-content:space-between;align-items:center;padding:14px 18px;border:0;border-radius:14px;background:var(--accent);color:#fff;font-weight:800;font-size:16px;box-shadow:0 8px 24px #0004}
+.page{padding:14px}.panel{padding:14px;overflow-x:auto}.payment-row{grid-template-columns:1fr 110px 36px}
+}
+@media(max-width:900px){.kasa-catalog{order:-1}.receipt-total strong{font-size:24px;white-space:nowrap}.mobile-bar span i{margin-right:8px}}

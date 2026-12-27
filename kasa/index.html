@@ -4,7 +4,8 @@
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow"><title>MONO.ESIR · Kasa</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css">
-<link rel="icon" href="/favikon.svg"><link rel="stylesheet" href="/app.css">
+<link rel="icon" href="/favikon.svg"><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<link rel="stylesheet" href="/app.css">
 </head>
 <body class="kasa-screen">
 <header class="app-header">
@@ -17,7 +18,6 @@
 
 <main class="kasa-workspace">
   <section class="kasa-receipt">
-    <div class="kasa-search"><span>⌕</span><input id="product-search" type="search" placeholder="Pretraži artikal ili skeniraj barkod..." autocomplete="off"></div>
     <div class="kasa-selectors">
       <label>Vrsta prometa<select class="form-select" id="vrsta-prometa"><option>Promet</option><option>Avans</option><option>Obuka</option></select></label>
       <label>Vrsta računa<select class="form-select" id="vrsta-racuna"><option>Prodaja</option><option>Refundacija</option></select></label>
@@ -27,8 +27,8 @@
     <div class="receipt-bottom">
       <div class="receipt-total"><span>UKUPNO ZA NAPLATU</span><strong id="cart-total">0,00 RSD</strong></div>
       <div class="receipt-tools">
-        <div class="quantity-edit"><label for="qty-value">Količina izabrane stavke</label><div><button id="qty-minus" type="button">−</button><input id="qty-value" value="1" inputmode="decimal"><button id="qty-plus" type="button">+</button><button id="apply-qty" type="button" title="Primeni količinu">✓</button></div></div>
-        <button class="clear-sale" id="clear-cart" type="button">× Isprazni račun</button>
+        <div class="quantity-edit"><label for="qty-value">Količina izabrane stavke</label><div><button id="qty-minus" type="button">−</button><input id="qty-value" value="1" inputmode="decimal"><button id="qty-plus" type="button">+</button><button id="apply-qty" type="button" title="Primeni količinu"><i class="fa-solid fa-check"></i></button></div></div>
+        <button class="clear-sale" id="clear-cart" type="button"><i class="fa-solid fa-trash"></i> Isprazni</button>
       </div>
     </div>
   </section>
@@ -37,20 +37,23 @@
     <div class="fiscal-status-panel"><div class="preview-heading"><span class="kasa-eyebrow">FISKALNI DOKUMENT</span><span class="fiscal-state">ČEKA IZDAVANJE</span></div><div class="fiscal-status-content"><div class="fiscal-status-icon">▤</div><h2>Fiskalni račun još nije izdat</h2><p>Poreska uprava dobija račun tek kada završite naplatu i pošaljete zahtev za fiskalizaciju.</p><p class="fiscal-status-note">Ne prikazujemo izmišljeni broj računa, QR kod niti simulirani žurnal. Nakon fiskalizacije prikazuje se originalni žurnal koji vrati FiskalAPI.</p></div></div>
         <div class="payment-actions">
       <span class="kasa-eyebrow">ZAVRŠI PRODAJU</span>
-      <button class="pay-tile cash" data-method="Gotovina" type="button"><span>▣</span> GOTOVINA</button>
-      <button class="pay-tile card" data-method="Kartica" type="button"><span>▤</span> KARTICE</button>
-      <button class="pay-tile other" id="other-payment" type="button"><span>＋</span> OSTALI NAČINI PLAĆANJA</button>
+      <button class="pay-tile cash" data-method="Gotovina" type="button"><i class="fa-solid fa-money-bill-wave"></i> Gotovina</button>
+      <button class="pay-tile card" data-method="Kartica" type="button"><i class="fa-solid fa-credit-card"></i> Kartica</button>
+      <button class="pay-tile other" id="other-payment" type="button"><i class="fa-solid fa-wallet"></i> Ostali načini plaćanja</button>
     </div>
     <a class="manage-products" href="/artikli/">Upravljanje artiklima <span>↗</span></a>
   </section>
 
   <section class="kasa-catalog">
     <div class="catalog-head"><div><span class="kasa-eyebrow">KATALOG</span><h2>Izaberite artikal</h2></div><span class="catalog-counter" id="catalog-count">0 ARTIKALA</span></div>
+    <div class="kasa-search"><i class="fa-solid fa-magnifying-glass"></i><input id="product-search" type="search" placeholder="Pretraži artikal ili skeniraj barkod..." autocomplete="off"></div>
     <div class="catalog-group"><span class="group-active">Svi artikli</span><span class="group-note">Dodirnite kvadratić za dodavanje</span></div>
     <div class="product-grid kasa-product-grid" id="product-grid"><div class="empty">Učitavanje artikala...</div></div>
     <div class="catalog-foot"><span>MONO.ESIR · PRODAJNO MESTO</span><span id="cart-status">NOVA PRODAJA</span></div>
   </section>
 </main>
+<button class="mobile-bar" id="mobile-bar" type="button"><span><i class="fa-solid fa-receipt"></i> Račun</span><strong id="mobile-total">0,00 RSD</strong></button>
+<script>(()=>{const t=document.getElementById("cart-total"),m=document.getElementById("mobile-total");new MutationObserver(()=>m.textContent=t.textContent).observe(t,{childList:true});document.getElementById("mobile-bar").onclick=()=>document.querySelector(".kasa-receipt").scrollIntoView({behavior:"smooth"});})();</script>
 
 <script src="/pos.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script>
