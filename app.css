@@ -42,3 +42,7 @@ input:not([type=checkbox]):not([type=file]),select{min-height:42px;border:1px so
 @media print{@page{size:80mm auto;margin:2mm}body{background:#fff}.app-header,.sidebar,.page>*:not(.receipt){display:none!important}.page{margin:0;padding:0}.receipt{display:block;width:76mm}}
 .kasa-search>span{display:none}.pay-tile span{margin-right:6px}
 .pay-tile.card{flex-direction:row;align-items:center;justify-content:center}
+.logout{display:none}
+.header-right{position:relative}.user-menu{position:absolute;right:0;top:48px;min-width:190px;display:grid;padding:6px;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px #0002;z-index:20}.user-menu[hidden]{display:none}.user-menu a,.user-menu button{padding:10px 12px;border:0;background:none;text-align:left;color:var(--ink);text-decoration:none;font-weight:600;border-radius:8px}.user-menu a:hover,.user-menu button:hover{background:var(--bg)}
+.fiscal-paper{background:#fff;width:max-content;max-width:100%;margin:0 auto;padding:12px;overflow:auto}.receipt-actions{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:14px}
+@media print{.no-print,.receipt-actions{display:none!important}.fiscal-paper{width:76mm;padding:0}}

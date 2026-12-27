@@ -67,7 +67,13 @@
       if(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>2*1024*1024){alert("Izaberite JPG, PNG ili WEBP do 2 MB.");return;}
       const reader=new FileReader();reader.onload=()=>{localStorage.setItem("mono_avatar_"+userKey(),reader.result);showAvatar(reader.result);};reader.readAsDataURL(file);
     });
-    $("avatar").addEventListener("click",()=>$("avatar-file").click());
+    const menu=document.createElement("div");menu.className="user-menu";menu.hidden=true;
+    menu.innerHTML='<a href="/podesavanja/">Podešavanja</a><button type="button">Odjavi se</button>';
+    document.querySelector(".header-right").appendChild(menu);
+    $("avatar").title="Nalog";
+    $("avatar").addEventListener("click",e=>{e.stopPropagation();menu.hidden=!menu.hidden;});
+    document.addEventListener("click",e=>{if(!menu.contains(e.target))menu.hidden=true;});
+    menu.querySelector("button").onclick=()=>$("logout").click();
     showAvatar(localStorage.getItem("mono_avatar_"+userKey()));
     document.querySelectorAll("[data-nav]").forEach(a=>{if(a.dataset.nav===active)a.classList.add("active");});
     return true;
@@ -76,5 +82,30 @@
   function openMenu(){$("sidebar").classList.add("show");$("sidebar-shade").classList.add("show");}
   function closeMenu(){$("sidebar").classList.remove("show");$("sidebar-shade").classList.remove("show");}
   document.addEventListener("keydown",e=>{if(e.key==="Escape")closeMenu();});
-  window.MONO={init,getProducts,saveProducts,getCarts,saveCarts,getCart,saveCart,money,escapeHtml,userKey,getUser:()=>currentUser,loadTaxLabels,fillTaxSelect};
+  function showReceipt(box,invoice){
+    const f=invoice.fiscal||{},journal=String(f.zurnal||"").trim();
+    const qr=typeof f.qrKod==="string"&&f.qrKod?(f.qrKod.startsWith("data:")?f.qrKod:"data:image/gif;base64,"+f.qrKod):"";
+    box.classList.add("receipt");box.style.display="block";box.hidden=false;
+    if(!journal){box.textContent="FiskalAPI nije poslao žurnal za ovaj račun.";return;}
+    box.innerHTML='<div class="fiscal-paper"><pre class="fiscal-original-journal">'+escapeHtml(journal)+'</pre>'+(qr?'<div class="fiscal-original-qr"><img alt="QR kod" src="'+escapeHtml(qr)+'"></div>':'')+'</div><div class="receipt-actions no-print"><button class="btn btn-primary" data-a="print">Štampaj</button><button class="btn btn-outline-secondary" data-a="png">Sačuvaj sliku</button><button class="btn btn-outline-secondary" data-a="pdf">Sačuvaj PDF</button></div>';
+    const name="racun-"+String(invoice.number||"test").replace(/[^\w-]/g,"_");
+    async function canvas(){
+      const lines=journal.split(/\r?\n/),c=document.createElement("canvas"),x=c.getContext("2d"),font='18px "Courier New",monospace';
+      x.font=font;const w=Math.ceil(Math.max(360,...lines.map(l=>x.measureText(l).width)))+40;
+      let img=null;if(qr){img=new Image();img.src=qr;await img.decode();}
+      c.width=w;c.height=lines.length*23+40+(img?300:0);
+      x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.fillStyle="#000";x.font=font;
+      lines.forEach((l,i)=>x.fillText(l,20,36+i*23));
+      if(img){x.imageSmoothingEnabled=false;x.drawImage(img,(w-280)/2,lines.length*23+40,280,280);}
+      return c;
+    }
+    box.querySelector('[data-a="print"]').onclick=()=>window.print();
+    box.querySelector('[data-a="png"]').onclick=async()=>{const a=document.createElement("a");a.href=(await canvas()).toDataURL("image/png");a.download=name+".png";a.click();};
+    box.querySelector('[data-a="pdf"]').onclick=async()=>{
+      if(!window.jspdf)return alert("PDF biblioteka nije učitana. Proverite internet vezu.");
+      const c=await canvas(),h=80*c.height/c.width,pdf=new window.jspdf.jsPDF({unit:"mm",format:[80,h],orientation:h>=80?"p":"l"});
+      pdf.addImage(c.toDataURL("image/png"),"PNG",0,0,80,h);pdf.save(name+".pdf");
+    };
+  }
+  window.MONO={showReceipt,init,getProducts,saveProducts,getCarts,saveCarts,getCart,saveCart,money,escapeHtml,userKey,getUser:()=>currentUser,loadTaxLabels,fillTaxSelect};
 })();
