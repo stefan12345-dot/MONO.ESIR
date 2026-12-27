@@ -78,6 +78,13 @@
     showAvatar(localStorage.getItem("mono_avatar_"+userKey()));
     document.querySelectorAll("[data-nav]").forEach(a=>{if(a.dataset.nav===active)a.classList.add("active");});
     decorate();
+    let locked=false;
+    try{const r=await fetch("/api/pu/settings",{cache:"no-store"});if(r.ok)locked=!(await r.json()).apiKey;}catch(e){}
+    if(locked){
+      if(active!=="podesavanja"&&active!=="firma"){location.replace("/podesavanja/");return false;}
+      document.body.classList.add("locked");
+      document.querySelector(".nav-list").insertAdjacentHTML("beforeend",'<a href="/podesavanja/" class="locked-link'+(active==="podesavanja"?" active":"")+'">'+icon("gear")+'<span>Podešavanja</span></a>');
+    }
     try{const r=await fetch("/api/receipt-settings",{cache:"no-store"});if(r.ok)receiptSettings=await r.json();}catch(e){}
     return true;
   }

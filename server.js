@@ -543,6 +543,19 @@ app.use((req, res, next) => {
   if (/^\/+(server\.js|package(-lock)?\.json|sql|readme\.md|node_modules)(\/|$)/.test(p)) return res.sendStatus(404);
   return next();
 });
+// Dok nalog ne poveže komunikaciju sa PU (API ključ), otvorena su samo podešavanja i profil.
+app.use(async (req, res, next) => {
+  const page = decodeURIComponent(req.path).toLowerCase().split("/").filter(Boolean)[0] || "";
+  if (!/^(pocetna|kasa|artikli|izdati-racuni|izvestaji|naplati)(\.html)?$/.test(page)) return next();
+  const userId = readSession(req);
+  if (!userId) return next();
+  try {
+    if (!(await puRow(userId))?.api_key_enc) return res.redirect(302, "/podesavanja/");
+  } catch (error) {
+    console.error("PU gate error:", error.message);
+  }
+  return next();
+});
 app.use(express.static(process.cwd(), { extensions: ["html"] }));
 
 app.listen(port, "0.0.0.0", () => {

@@ -160,3 +160,7 @@ body:not(.receipt-open)>#print-box{display:block;width:76mm}
 .checkout-table td.empty{display:block}
 }
 @media print{.fiscal-paper{width:76mm;padding:0;border:0;box-shadow:none;border-radius:0}.fiscal-paper.tpl-linije{border:3px dashed #000;padding:6px}.fiscal-paper.tpl-istaknut{border:6px double #000;padding:6px}}
+
+/* zaključano dok se ne poveže PU */
+body.locked .nav-list a:not(.locked-link){display:none}
+#lock-note[hidden]{display:none}
