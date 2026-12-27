@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="sr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>MONO.ESIR · Izveštaji</title><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css">
+<link rel="icon" href="/favikon.svg"><link rel="stylesheet" href="/pos.css"><link rel="stylesheet" href="/theme.css">
+</head><body>
+<header class="app-header"><button class="menu-toggle" id="menu-toggle" type="button" aria-label="Otvori meni">☰</button><img class="brand" src="/logo.svg" alt="MONO.ESIR"><div class="header-right"><span class="header-name" id="header-name">Učitavanje...</span><button class="avatar" id="avatar" type="button" title="Promeni profilnu sliku">?</button><input id="avatar-file" type="file" accept="image/png,image/jpeg,image/webp" hidden></div></header>
+<div class="sidebar-shade" id="sidebar-shade"></div><aside class="sidebar" id="sidebar"><div class="sidebar-top">MONO.ESIR <button class="sidebar-close" id="sidebar-close" type="button">×</button></div><nav class="nav-list"><a href="/pocetna/" data-nav="pocetna">Početna</a><a href="/kasa/" data-nav="kasa">Kasa</a><a href="/artikli/" data-nav="artikli">Artikli</a><a href="/podesavanja/" data-nav="podesavanja">Podešavanja</a><a href="/izdati-racuni/" data-nav="racuni">Izdati računi</a><a href="/izvestaji/" data-nav="izvestaji">Izveštaji</a></nav><button class="logout" id="logout" type="button">Odjavi se</button></aside>
+<main class="page"><div class="page-title"><h1>Izveštaji</h1></div><div class="field mb-3" style="max-width:220px"><label for="day">Dan</label><input class="form-control" type="date" id="day"></div><p class="muted">Obuka nije uračunata. Samo računi iz ovog pregledača.</p><div class="panel"><ul class="list-group list-group-flush" id="sum"></ul></div></main>
+<script src="/pos.js"></script><script>
+(async()=>{if(!await MONO.init("izvestaji"))return;const $=id=>document.getElementById(id),e=MONO.escapeHtml,key="mono_completed_"+MONO.userKey(),load=()=>JSON.parse(localStorage.getItem(key)||"[]");
+const iso=d=>new Date(d).toLocaleDateString("sv-SE");$("day").value=iso(Date.now());
+function render(){const list=load().filter(r=>r.cart.promet!=="Obuka"&&iso(r.date)===$("day").value),by={};let sale=0,back=0;list.forEach(r=>{const s=r.cart.racun==="Refundacija"?-1:1;if(s>0)sale+=r.due;else back+=r.due;r.payments.forEach(p=>by[p.method]=(by[p.method]||0)+s*p.amount);});
+$("sum").innerHTML=[["Broj računa",list.length],["Prodaja",MONO.money(sale)],["Refundacije",MONO.money(back)],["Neto",MONO.money(sale-back)],...Object.entries(by).map(([m,v])=>[m,MONO.money(v)])].map(([a,b])=>'<li class="list-group-item d-flex justify-content-between"><span>'+e(a)+'</span><strong>'+b+'</strong></li>').join("");}
+$("day").onchange=render;render();
+})();
+</script></body></html>

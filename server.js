@@ -296,7 +296,10 @@ app.post("/api/fiskal/receipt", async (req, res) => {
   try {
     if (!readSession(req)) return jsonError(res, 401, "Niste prijavljeni.");
     const { cart, payments, training = false } = req.body || {};
-    if (cart?.racun === "Refundacija" || cart?.promet === "Avans") return jsonError(res, 400, "Refundacija i avans još nisu podržani. Račun nije poslat.");
+    const ref = req.body?.referent;
+    const refund = cart?.racun === "Refundacija";
+    if (cart?.promet === "Avans") return jsonError(res, 400, "Avans još nije podržan. Račun nije poslat.");
+    if (refund && !(ref?.number && ref?.date)) return jsonError(res, 400, "Refundacija se pokreće iz stranice Izdati računi.");
     if (!cart || !Array.isArray(cart.items) || !cart.items.length) return jsonError(res, 400, "Račun nema stavke.");
     if (!Array.isArray(payments) || !payments.length) return jsonError(res, 400, "Nedostaju načini plaćanja.");
     const rawItems = cart.items.map(item => {
@@ -341,12 +344,13 @@ app.post("/api/fiskal/receipt", async (req, res) => {
     const transactionId = String(cart.id || "").replace(/[^a-zA-Z0-9._-]/g, "").slice(0, 80);
     if (!transactionId) return jsonError(res, 400, "Nedostaje jedinstveni ID transakcije.");
     const payload = {
-      transactionId,
+      transactionId: refund ? transactionId + "-ref" : transactionId,
+      ...(refund ? { referentDocumentNumber: String(ref.number), referentDocumentDT: String(ref.date) } : {}),
       ...paymentPayload,
       items,
       cashier: String(req.body.cashier || "").slice(0, 50) || undefined
     };
-    const endpoint = training ? "/api/racuni/obuka" : "/api/racuni";
+    const endpoint = (training ? "/api/racuni/obuka" : "/api/racuni") + (refund ? "/refundacija" : "");
     const data = await fiskalApiFetch(endpoint, { method: "POST", body: JSON.stringify(payload) });
     return res.json({ ok: true, mode: data.mode || "test", receipt: data });
   } catch (error) {

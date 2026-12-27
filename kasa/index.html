@@ -14,7 +14,7 @@
   <div class="header-right"><span class="header-name" id="header-name">Učitavanje...</span><button class="avatar" id="avatar" title="Promeni profilnu sliku">?</button><input id="avatar-file" type="file" accept="image/png,image/jpeg,image/webp" hidden></div>
 </header>
 <div class="sidebar-shade" id="sidebar-shade"></div>
-<aside class="sidebar" id="sidebar"><div class="sidebar-top">MONO.ESIR <button class="sidebar-close" id="sidebar-close">×</button></div><nav class="nav-list"><a href="/pocetna/" data-nav="pocetna">Početna</a><a href="/kasa/" data-nav="kasa">Kasa</a><a href="/artikli/" data-nav="artikli">Artikli</a><span class="nav-soon">Podešavanja <span class="badge text-bg-light">uskoro</span></span><span class="nav-soon">Izdati računi <span class="badge text-bg-light">uskoro</span></span><span class="nav-soon">Izveštaji <span class="badge text-bg-light">uskoro</span></span></nav><button class="logout" id="logout">Odjavi se</button></aside>
+<aside class="sidebar" id="sidebar"><div class="sidebar-top">MONO.ESIR <button class="sidebar-close" id="sidebar-close">×</button></div><nav class="nav-list"><a href="/pocetna/" data-nav="pocetna">Početna</a><a href="/kasa/" data-nav="kasa">Kasa</a><a href="/artikli/" data-nav="artikli">Artikli</a><a href="/podesavanja/" data-nav="podesavanja">Podešavanja</a><a href="/izdati-racuni/" data-nav="racuni">Izdati računi</a><a href="/izvestaji/" data-nav="izvestaji">Izveštaji</a></nav><button class="logout" id="logout">Odjavi se</button></aside>
 
 <main class="kasa-workspace">
   <section class="kasa-receipt">
@@ -89,7 +89,7 @@
  function goPay(method){
    if(!cart.items.length)return alert("Korpa je prazna.");
    cart.promet=$("vrsta-prometa").value;cart.racun=$("vrsta-racuna").value;
-   if(cart.racun!=="Prodaja"||cart.promet==="Avans")return alert("Refundacija i avans još nisu podržani.");
+   if(cart.racun!=="Prodaja"||cart.promet==="Avans")return alert(cart.promet==="Avans"?"Avans još nije podržan.":"Refundaciju pokrenite na stranici Izdati računi.");
    MONO.saveCart(cart);
    location.href="/naplati/?id="+encodeURIComponent(cart.id)+(method?"&method="+encodeURIComponent(method):"");
  }
