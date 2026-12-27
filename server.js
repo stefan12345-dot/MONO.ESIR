@@ -296,6 +296,7 @@ app.post("/api/fiskal/receipt", async (req, res) => {
   try {
     if (!readSession(req)) return jsonError(res, 401, "Niste prijavljeni.");
     const { cart, payments, training = false } = req.body || {};
+    if (cart?.racun === "Refundacija" || cart?.promet === "Avans") return jsonError(res, 400, "Refundacija i avans još nisu podržani. Račun nije poslat.");
     if (!cart || !Array.isArray(cart.items) || !cart.items.length) return jsonError(res, 400, "Račun nema stavke.");
     if (!Array.isArray(payments) || !payments.length) return jsonError(res, 400, "Nedostaju načini plaćanja.");
     const rawItems = cart.items.map(item => {
@@ -357,6 +358,12 @@ app.post("/api/fiskal/receipt", async (req, res) => {
 });
 
 app.use("/api", (_req, res) => jsonError(res, 404, "API ruta nije pronađena."));
+app.use((req, res, next) => {
+  let p;
+  try { p = decodeURIComponent(req.path).toLowerCase(); } catch { return res.sendStatus(400); }
+  if (/^\/+(server\.js|package(-lock)?\.json|readme\.md|node_modules)(\/|$)/.test(p)) return res.sendStatus(404);
+  return next();
+});
 app.use(express.static(process.cwd(), { extensions: ["html"] }));
 
 app.listen(port, "0.0.0.0", () => {

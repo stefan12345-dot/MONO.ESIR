@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Mono ESIR</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="/loading.css">
 <link rel="icon" href="favikon.svg">
@@ -58,6 +59,7 @@
     opacity: .7;
   }
 </style>
+<link rel="stylesheet" href="/theme.css">
 </head>
 <body>
 <div id="mono-loading-bar" aria-hidden="true"></div>
@@ -67,13 +69,13 @@
   <div class="login-loading" id="login-loading" hidden role="status" aria-label="Provera podataka"><div class="loader" aria-hidden="true"></div></div>
   <div class="grupa">
     <label for="korisničko-ime">Korisničko ime</label>
-    <input type="text" id="korisničko-ime">
+    <input class="form-control" type="text" id="korisničko-ime">
   </div>
   <div class="grupa">
     <label for="lozinka">Lozinka</label>
-    <input type="password" id="lozinka">
+    <input class="form-control" type="password" id="lozinka">
   </div>
-  <button type="button" class="prijava-dugme" id="prijava-dugme">Prijava</button>
+  <button type="button" class="btn btn-primary w-100 prijava-dugme" id="prijava-dugme">Prijava</button>
   <div id="poruka-prijave" role="status" aria-live="polite" style="margin-top:12px;max-width:360px;font-size:13px;"></div>
 </div>
 <a href="/registracija/">Registruj se</a>

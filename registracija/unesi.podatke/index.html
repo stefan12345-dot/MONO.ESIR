@@ -5,9 +5,7 @@
 <meta charset="utf-8"/>
 <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
 <title>Mono ESIR · Unos podataka za registraciju</title>
-<link href="https://googleapis.com" rel="preconnect"/>
-<link crossorigin="" href="https://gstatic.com" rel="preconnect"/>
-<link href="https://googleapis.com" rel="stylesheet"/>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css">
 <link href="/favikon.svg" rel="icon"/>
 <link href="/loading.css" rel="stylesheet"/>
 <style>
@@ -228,6 +226,7 @@ header h2 {
 .predlog-mesta:hover, .predlog-mesta.aktivno { background: #eff6ff; }
 .nema-rezultata { padding: 10px 13px; color: #64748b; }
 </style>
+<link rel="stylesheet" href="/theme.css">
 </head>
 <body>
 <div id="mono-loading-bar" aria-hidden="true"></div>
@@ -242,28 +241,28 @@ header h2 {
 <main class="main">
 <div class="grupa">
 <label for="ime-prezime">Ime i prezime vlasnika</label>
-<input id="ime-prezime" type="text" autocomplete="name" maxlength="120" required/>
+<input class="form-control" id="ime-prezime" type="text" autocomplete="name" maxlength="120" required/>
 </div>
 <div class="grupa">
 <label for="pib">Poreski identifikacioni broj *PIB*</label>
-<input id="pib" type="text" inputmode="numeric" maxlength="9" autocomplete="off" required/>
+<input class="form-control" id="pib" type="text" inputmode="numeric" maxlength="9" autocomplete="off" required/>
 </div>
 <div class="grupa">
 <label for="korisničko-ime">Korisničko ime</label>
-<input id="korisničko-ime" type="text" autocomplete="username" maxlength="32" required/>
+<input class="form-control" id="korisničko-ime" type="text" autocomplete="username" maxlength="32" required/>
 </div>
 <div class="grupa">
 <label for="lozinka">Lozinka</label>
-<input id="lozinka" type="password" autocomplete="new-password" minlength="10" maxlength="128" required/>
+<input class="form-control" id="lozinka" type="password" autocomplete="new-password" minlength="10" maxlength="128" required/>
 </div>
 <div class="grupa">
 <label for="naziv-firme">Naziv firme</label>
-<input id="naziv-firme" type="text" autocomplete="organization" maxlength="160" required/>
+<input class="form-control" id="naziv-firme" type="text" autocomplete="organization" maxlength="160" required/>
 </div>
 <div class="grupa">
 <label for="mesto">Mesto firme</label>
 <div class="pretraga-mesta">
-<input aria-autocomplete="list" aria-controls="predlozi-mesta" aria-expanded="false" autocomplete="off" id="mesto" name="mesto" placeholder="Počni da kucaš mesto..." role="combobox" type="text" maxlength="120" required/>
+<input class="form-control" aria-autocomplete="list" aria-controls="predlozi-mesta" aria-expanded="false" autocomplete="off" id="mesto" name="mesto" placeholder="Počni da kucaš mesto..." role="combobox" type="text" maxlength="120" required/>
 <div class="predlozi-mesta" hidden="" id="predlozi-mesta" role="listbox"></div>
 </div>
 </div>

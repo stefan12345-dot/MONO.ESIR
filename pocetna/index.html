@@ -5,7 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex, nofollow">
   <title>MONO.ESIR · Početna</title>
-  <link rel="icon" href="/favikon.svg">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css">
+<link rel="icon" href="/favikon.svg">
   <link rel="stylesheet" href="/loading.css">
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -66,6 +67,7 @@
     @media (max-width: 700px) { .koraci { grid-template-columns: 1fr; } }
     @media (max-width: 600px) { .zaglavlje { min-height: 70px; gap: 12px; padding: 8px 12px; } .meni-dugme { width: 38px; height: 38px; flex-basis: 38px; } .logo { width: 115px; } .zaglavlje-desno { gap: 8px; } .ime-korisnika { max-width: 105px; font-size: 12px; } .profil-dugme { width: 48px; height: 48px; flex-basis: 48px; } .glavni-logo { width: min(310px, 82vw); margin-bottom: 22px; } main { margin: 22px auto 40px; } .naslov h1 { font-size: 23px; } .kartica { padding: 20px 17px; } details.kartica > summary { padding: 18px 17px; } .detalji-sadrzaj { padding: 0 17px 20px; } .podaci { grid-template-columns: 1fr; gap: 14px; } }
   </style>
+<link rel="stylesheet" href="/theme.css">
 </head>
 <body>
   <div id="mono-loading-bar" aria-hidden="true"></div>
@@ -95,9 +97,9 @@
       <a class="aktivno" href="/pocetna/"><svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-6v-7h-4v7H4a1 1 0 0 1-1-1z"/></svg>Početna</a>
       <a href="/kasa/"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 9h10M7 13h3m3 0h4M8 19v2m8-2v2"/></svg>Kasa</a>
       <a href="/artikli/"><svg viewBox="0 0 24 24"><path d="M4 5h16v14H4zM8 9h8M8 13h5"/></svg>Artikli</a>
-      <a href="/podesavanja/"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.7a8 8 0 0 1-1.5.9L16 21h-8l-.3-2.2a8 8 0 0 1-1.5-.9l-1.7.7-1.4-2.4 1.4-1.1a8 8 0 0 1 0-1.8l-1.4-1.1 1.4-2.4 1.7.7a8 8 0 0 1 1.5-.9L8 7h8l.3 2.2a8 8 0 0 1 1.5.9l1.7-.7 1.4 2.4-1.4 1.1a8 8 0 0 1 0 2.1z"/></svg>Podešavanja</a>
-      <a href="/izdati-racuni/"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6m-6 4h6m-6 4h4"/></svg>Izdati računi</a>
-      <a href="/izvestaji/"><svg viewBox="0 0 24 24"><path d="M4 20V10m8 10V4m8 16v-7"/></svg>Izveštaji</a>
+      <a class="nav-soon" aria-disabled="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.7a8 8 0 0 1-1.5.9L16 21h-8l-.3-2.2a8 8 0 0 1-1.5-.9l-1.7.7-1.4-2.4 1.4-1.1a8 8 0 0 1 0-1.8l-1.4-1.1 1.4-2.4 1.7.7a8 8 0 0 1 1.5-.9L8 7h8l.3 2.2a8 8 0 0 1 1.5.9l1.7-.7 1.4 2.4-1.4 1.1a8 8 0 0 1 0 2.1z"/></svg>Podešavanja <span class="badge text-bg-light">uskoro</span></a>
+      <a class="nav-soon" aria-disabled="true"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6m-6 4h6m-6 4h4"/></svg>Izdati računi <span class="badge text-bg-light">uskoro</span></a>
+      <a class="nav-soon" aria-disabled="true"><svg viewBox="0 0 24 24"><path d="M4 20V10m8 10V4m8 16v-7"/></svg>Izveštaji <span class="badge text-bg-light">uskoro</span></a>
     </nav>
     <button class="sidebar-odjava" id="odjava" type="button">Odjavi se</button>
   </aside>
@@ -248,7 +250,7 @@
         if (!odgovor.ok || !rezultat.user) throw new Error(rezultat.error || "Ne mogu da učitam podatke naloga.");
         const punoIme = rezultat.user.ownerName || rezultat.user.username || "Korisnik";
         imeHeader.textContent = punoIme;
-        profilInicijali.textContent = punoIme.split(/\\s+/).filter(Boolean).slice(0, 2).map(deo => deo[0].toLocaleUpperCase("sr")).join("");
+        profilInicijali.textContent = punoIme.split(/\s+/).filter(Boolean).slice(0, 2).map(deo => deo[0].toLocaleUpperCase("sr")).join("");
         korisnickiKljuc = encodeURIComponent(rezultat.user.username || "nalog");
         prikaziProfil(localStorage.getItem("mono_profil_" + korisnickiKljuc));
         document.getElementById("ime").textContent = rezultat.user.ownerName || "—";

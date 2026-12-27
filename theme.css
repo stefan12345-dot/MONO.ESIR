@@ -1,0 +1,16 @@
+/* MONO.ESIR tema nad Bootstrap 5: mornarsko plava kasa, plavi akcenat iz logoa */
+@import url("https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&display=swap");
+:root{--bs-primary:#1268c9;--bs-primary-rgb:18,104,201;--bs-body-font-family:"IBM Plex Sans","Segoe UI",system-ui,sans-serif;--bs-border-radius:6px}
+body{font-family:var(--bs-body-font-family);font-variant-numeric:tabular-nums}
+.btn-primary{--bs-btn-bg:#1268c9;--bs-btn-border-color:#1268c9;--bs-btn-hover-bg:#0d55a6;--bs-btn-hover-border-color:#0d55a6;--bs-btn-active-bg:#0a1042;--bs-btn-disabled-bg:#1268c9;--bs-btn-disabled-border-color:#1268c9}
+.btn:hover{transform:none}
+.panel,.stat-card,.kartica{border-radius:6px;box-shadow:none;border:1px solid #d5dde8}
+.panel{border-top:3px solid #0a1042}
+.table>:not(caption)>*>*{background-color:transparent}
+.page-kicker{text-transform:none;letter-spacing:0;font-size:13px}
+.page-kicker:before{display:none}
+.nav-soon{padding:12px 13px;color:#8a93a5;font-weight:600;cursor:default}
+.meni-linkovi a.nav-soon{color:#8a93a5;background:none}
+/* prijava i registracija */
+.login{width:min(380px,calc(100% - 32px));margin-inline:auto;padding:28px;background:#fff;border:1px solid #d5dde8;border-top:4px solid #0a1042;border-radius:6px}
+.form-control:focus,.form-select:focus{box-shadow:0 0 0 .25rem rgba(18,104,201,.25)}
