@@ -10,11 +10,11 @@
 <body class="kasa-screen"><script>try{if(localStorage.getItem("mono_menu_mini")==="1")document.body.classList.add("mini")}catch(e){}</script>
 <header class="app-header">
   <button class="menu-toggle" id="menu-toggle" aria-label="Otvori meni">☰</button>
-  <img class="brand" src="/logo.svg" alt="MONO.ESIR">
+  <img class="brand" src="/logo-light.png" alt="MONO.ESIR">
   <div class="header-right"><span class="header-name" id="header-name">Učitavanje...</span><button class="avatar" id="avatar" title="Promeni profilnu sliku">?</button><input id="avatar-file" type="file" accept="image/png,image/jpeg,image/webp" hidden></div>
 </header>
 <div class="sidebar-shade" id="sidebar-shade"></div>
-<aside class="sidebar" id="sidebar"><div class="sidebar-top">MONO.ESIR <button class="sidebar-close" id="sidebar-close">×</button></div><nav class="nav-list"><a href="/pocetna/" data-nav="pocetna">Početna</a><a href="/kasa/" data-nav="kasa">Kasa</a><a href="/artikli/" data-nav="artikli">Artikli</a><a href="/izdati-racuni/" data-nav="racuni">Izdati računi</a><a href="/izvestaji/" data-nav="izvestaji">Izveštaji</a></nav><button class="logout" id="logout">Odjavi se</button></aside>
+<aside class="sidebar" id="sidebar"><div class="sidebar-top"><img class="side-logo dark" src="/logo.png" alt="MONO.ESIR"><img class="side-logo light" src="/logo-light.png" alt="MONO.ESIR"> <button class="sidebar-close" id="sidebar-close">×</button></div><nav class="nav-list"><a href="/pocetna/" data-nav="pocetna">Početna</a><a href="/kasa/" data-nav="kasa">Kasa</a><a href="/artikli/" data-nav="artikli">Artikli</a><a href="/izdati-racuni/" data-nav="racuni">Izdati računi</a><a href="/izvestaji/" data-nav="izvestaji">Izveštaji</a></nav><button class="logout" id="logout">Odjavi se</button></aside>
 
 <main class="kasa-workspace">
   <section class="kasa-receipt">
@@ -36,10 +36,7 @@
   <section class="kasa-payment">
     <div class="fiscal-status-panel"><div class="preview-heading"><span class="kasa-eyebrow">FISKALNI DOKUMENT</span><span class="fiscal-state">ČEKA IZDAVANJE</span></div><div class="fiscal-status-content"><div class="fiscal-status-icon">▤</div><h2>Fiskalni račun još nije izdat</h2><p>Poreska uprava dobija račun tek kada završite naplatu i pošaljete zahtev za fiskalizaciju.</p><p class="fiscal-status-note">Ne prikazujemo izmišljeni broj računa, QR kod niti simulirani žurnal. Nakon fiskalizacije prikazuje se originalni žurnal koji vrati FiskalAPI.</p></div></div>
         <div class="payment-actions">
-      <span class="kasa-eyebrow">ZAVRŠI PRODAJU</span>
-      <button class="pay-tile cash" data-method="Gotovina" type="button"><i class="fa-solid fa-money-bill-wave"></i> Gotovina</button>
-      <button class="pay-tile card" data-method="Kartica" type="button"><i class="fa-solid fa-credit-card"></i> Kartica</button>
-      <button class="pay-tile other" id="other-payment" type="button"><i class="fa-solid fa-wallet"></i> Ostali načini plaćanja</button>
+      <button class="pay-tile checkout" id="go-pay" type="button"><i class="fa-solid fa-cash-register"></i> Naplata</button>
     </div>
     <a class="manage-products" href="/artikli/">Upravljanje artiklima <span>↗</span></a>
   </section>
@@ -88,12 +85,12 @@
      render();
    });
  }
- function goPay(method){
+ function goPay(){
    if(!cart.items.length)return alert("Korpa je prazna.");
    cart.promet=$("vrsta-prometa").value;cart.racun=$("vrsta-racuna").value;
    if(cart.racun!=="Prodaja")return alert("Refundaciju pokrenite na stranici Izdati računi.");
    MONO.saveCart(cart);
-   location.href="/naplati/?id="+encodeURIComponent(cart.id)+(method?"&method="+encodeURIComponent(method):"");
+   location.href="/naplati/?id="+encodeURIComponent(cart.id);
  }
  $("product-search").oninput=renderProducts;
  $("vrsta-prometa").onchange=e=>{cart.promet=e.target.value;};
@@ -102,8 +99,7 @@
  $("qty-plus").onclick=()=>{if(selected===null)return;cart.items[selected].qty+=1;render();};
  $("apply-qty").onclick=()=>{if(selected===null)return alert("Prvo izaberite stavku u računu.");const n=Number(qty.value.replace(",","."));if(!Number.isFinite(n)||n<=0)return alert("Unesite količinu veću od nule.");cart.items[selected].qty=n;render();};
  $("clear-cart").onclick=()=>{if(cart.items.length&&!confirm("Isprazniti ceo račun?"))return;cart.items=[];selected=null;render();};
- document.querySelectorAll("[data-method]").forEach(b=>b.onclick=()=>goPay(b.dataset.method));
- $("other-payment").onclick=()=>goPay("");
+ $("go-pay").onclick=goPay;
  products=MONO.getProducts();renderProducts();render();
 })();
 </script>
