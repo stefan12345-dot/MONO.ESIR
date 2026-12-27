@@ -85,29 +85,46 @@
   function openMenu(){$("sidebar").classList.add("show");$("sidebar-shade").classList.add("show");}
   function closeMenu(){$("sidebar").classList.remove("show");$("sidebar-shade").classList.remove("show");}
   document.addEventListener("keydown",e=>{if(e.key==="Escape")closeMenu();});
+  // Obavezan tekst: uvek poslednji na računu, nezavisno od podešavanja korisnika.
+  const SIGNATURE="=== Ovaj račun je izdat iz Mono ESIR ===";
   function showReceipt(box,invoice){
     const f=invoice.fiscal||{},journal=String(f.zurnal||"").trim();
     const qr=typeof f.qrKod==="string"&&f.qrKod?(f.qrKod.startsWith("data:")?f.qrKod:"data:image/gif;base64,"+f.qrKod):"";
+    const note=String(invoice.note||"").trim(),noteText=note?"Napomena:\n"+note:"";
     box.classList.add("receipt");box.style.display="block";box.hidden=false;
     if(!journal){box.textContent="FiskalAPI nije poslao žurnal za ovaj račun.";return;}
     const look=receiptSettings,extra=(t,c)=>t?'<div class="receipt-extra '+c+'">'+escapeHtml(t)+'</div>':'';
-    box.innerHTML='<div class="fiscal-paper tpl-'+escapeHtml(look.template)+'">'+extra(look.header,"top")+'<pre class="fiscal-original-journal">'+escapeHtml(journal)+'</pre>'+(qr?'<div class="fiscal-original-qr"><img alt="QR kod" src="'+escapeHtml(qr)+'"></div>':'')+extra(look.footer,"bottom")+'</div><div class="receipt-actions no-print"><button class="btn btn-primary" data-a="print">Štampaj</button><button class="btn btn-outline-secondary" data-a="png">Sačuvaj sliku</button><button class="btn btn-outline-secondary" data-a="pdf">Sačuvaj PDF</button></div>';
+    const lines=journal.split(/\r?\n/),cols=Math.max(32,...lines.map(l=>l.length));
+    box.innerHTML='<div class="fiscal-paper tpl-'+escapeHtml(look.template)+'" style="--cols:'+cols+'">'+extra(look.header,"top")+'<pre class="fiscal-original-journal">'+escapeHtml(journal)+'</pre>'+(qr?'<div class="fiscal-original-qr"><img alt="QR kod" src="'+escapeHtml(qr)+'"></div>':'')+extra(noteText,"note")+extra(look.footer,"bottom")+'<div class="receipt-signature">'+SIGNATURE+'</div></div><div class="receipt-actions no-print"><button class="btn btn-primary" data-a="print">Štampaj</button><button class="btn btn-outline-secondary" data-a="png">Sačuvaj sliku</button><button class="btn btn-outline-secondary" data-a="pdf">Sačuvaj PDF</button></div>';
     const name="racun-"+String(invoice.number||"test").replace(/[^\w-]/g,"_");
     async function canvas(){
-      const lines=journal.split(/\r?\n/),c=document.createElement("canvas"),x=c.getContext("2d"),tpl=receiptSettings.template,font=(tpl==="kompaktan"?'15px':'18px')+' "Courier New",monospace';
-      x.font=font;const w=Math.ceil(Math.max(360,...lines.map(l=>x.measureText(l).width)))+40;
+      const tpl=receiptSettings.template,small=tpl==="kompaktan",size=small?15:18,step=small?19:24,pad=32,S=2;
+      const c=document.createElement("canvas"),x=c.getContext("2d"),font=(weight)=>weight+" "+size+'px "Courier New",monospace';
+      x.font=font(400);const w=Math.ceil(Math.max(420,...lines.map(l=>x.measureText(l).width)))+pad*2;
       let img=null;if(qr){img=new Image();img.src=qr;await img.decode();}
-      x.font=font;
-      const wrap=t=>t?t.split("\n").flatMap(l=>l.match(new RegExp(".{1,"+Math.floor((w-40)/x.measureText("0").width)+"}","g"))||[""]):[];
-      const top=wrap(receiptSettings.header),bottom=wrap(receiptSettings.footer),y0=top.length?top.length*23+16:0,y1=y0+lines.length*23+40+(img?300:0);
-      c.width=w;c.height=y1+(bottom.length?bottom.length*23+16:0);
-      x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.fillStyle="#000";x.font=font;
-      lines.forEach((l,i)=>x.fillText(l,20,y0+36+i*23));
-      x.textAlign="center";top.forEach((l,i)=>x.fillText(l,w/2,30+i*23));bottom.forEach((l,i)=>x.fillText(l,w/2,y1+i*23));
+      x.font=font(700);const max=Math.max(1,Math.floor((w-pad*2)/x.measureText("0").width));
+      // prelama po rečima; predugačke reči se seku
+      const wrap=t=>t?t.split("\n").flatMap(p=>{const out=[];let row="";for(let word of p.split(" ")){if(row&&(row+" "+word).length>max){out.push(row);row="";}while(word.length>max){out.push(word.slice(0,max));word=word.slice(max);}row=row?row+" "+word:word;}out.push(row);return out;}):[];
+      const blocks=[];const add=(rows,align,weight=400)=>{if(rows.length)blocks.push({rows,align,weight});};
+      add(wrap(receiptSettings.header),"center",700);add(lines,"journal");
+      if(img)blocks.push({img:true});
+      add(wrap(noteText),"left");add(wrap(receiptSettings.footer),"center");add(wrap(SIGNATURE),"center",700);
+      const height=b=>b.img?300:b.rows.length*step+16;
+      const total=blocks.reduce((s,b)=>s+height(b),pad*2);
+      c.width=w*S;c.height=total*S;x.scale(S,S);
+      x.fillStyle="#fff";x.fillRect(0,0,w,total);x.fillStyle="#000";x.textBaseline="top";
+      const jw=(x.font=font(400),Math.max(...lines.map(l=>x.measureText(l).width)));
+      let y=pad;
+      for(const b of blocks){
+        if(b.img){x.imageSmoothingEnabled=false;x.drawImage(img,(w-280)/2,y+8,280,280);}
+        else{x.font=font(b.weight);x.textAlign=b.align==="center"?"center":"left";
+          const left=b.align==="center"?w/2:b.align==="journal"?(w-jw)/2:pad;
+          b.rows.forEach((l,i)=>x.fillText(l,left,y+8+i*step));}
+        y+=height(b);
+      }
       x.strokeStyle="#000";
-      if(tpl==="linije"){x.setLineDash([10,6]);x.lineWidth=3;x.strokeRect(6,6,w-12,c.height-12);x.setLineDash([]);}
-      if(tpl==="istaknut"){x.lineWidth=8;x.strokeRect(4,4,w-8,c.height-8);x.lineWidth=2;x.strokeRect(13,13,w-26,c.height-26);}
-      if(img){x.imageSmoothingEnabled=false;x.drawImage(img,(w-280)/2,y0+lines.length*23+40,280,280);}
+      if(tpl==="linije"){x.setLineDash([10,6]);x.lineWidth=3;x.strokeRect(10,10,w-20,total-20);x.setLineDash([]);}
+      if(tpl==="istaknut"){x.lineWidth=5;x.strokeRect(6,6,w-12,total-12);x.lineWidth=2;x.strokeRect(15,15,w-30,total-30);}
       return c;
     }
     box.querySelector('[data-a="print"]').onclick=()=>window.print();
@@ -150,5 +167,5 @@
     const buttons=()=>document.querySelectorAll(".btn, .small-btn, .user-menu button").forEach(b=>{if(b.querySelector("i"))return;const w=words.find(x=>b.textContent.includes(x[0]));if(w){b.textContent=b.textContent.replace(/[＋←→]/g,"").trim();b.insertAdjacentHTML("afterbegin",icon(w[1])+" ");}});
     buttons();new MutationObserver(buttons).observe(document.body,{childList:true,subtree:true});
   }
-  window.MONO={showReceipt,openReceipt,init,getProducts,saveProducts,getCarts,saveCarts,getCart,saveCart,money,escapeHtml,userKey,getUser:()=>currentUser,loadTaxLabels,fillTaxSelect};
+  window.MONO={SIGNATURE,showReceipt,openReceipt,init,getProducts,saveProducts,getCarts,saveCarts,getCart,saveCart,money,escapeHtml,userKey,getUser:()=>currentUser,loadTaxLabels,fillTaxSelect};
 })();

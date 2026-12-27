@@ -18,6 +18,7 @@
 (async()=>{if(!await MONO.init("podesavanja"))return;const $=id=>document.getElementById(id),e=MONO.escapeHtml,key="mono_completed_"+MONO.userKey(),load=()=>JSON.parse(localStorage.getItem(key)||"[]");
 $("change-photo").onclick=()=>$("avatar-file").click();$("logout2").onclick=()=>$("logout").click();
 const picked=()=>document.querySelector("[name=look]:checked")?.value||"obican";
+document.querySelectorAll(".look-card .fiscal-paper").forEach(p=>p.insertAdjacentHTML("beforeend",'<div class="receipt-signature">'+MONO.SIGNATURE+"</div>"));
 const draw=()=>{for(const [c,i] of [["top","look-header"],["bottom","look-footer"]])document.querySelectorAll(".look-card ."+c).forEach(d=>{d.textContent=$(i).value||(c==="top"?"NAZIV RADNJE":"Hvala na poseti!");});};
 document.querySelectorAll("[name=look],#look-header,#look-footer").forEach(x=>x.oninput=()=>{$("look-state").textContent="";draw();});
 const api=async(url,method="GET",body)=>{const r=await fetch(url,{method,cache:"no-store",headers:body?{"Content-Type":"application/json"}:{},body:body&&JSON.stringify(body)}),d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||"Greška "+r.status);return d;};

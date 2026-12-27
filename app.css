@@ -128,3 +128,35 @@ body.receipt-open>*:not(.receipt-modal){display:none!important}
 body:has(#print-box):not(.receipt-open)>*:not(#print-box){display:none!important}
 body:not(.receipt-open)>#print-box{display:block;width:76mm}
 }
+
+/* izgled računa: termalni papir, žurnal se uklapa u širinu ekrana */
+.fiscal-paper{width:340px;max-width:100%;margin:0 auto;padding:20px 16px;overflow:hidden;color:#111;border:1px solid var(--line);border-radius:6px;box-shadow:0 8px 24px #11182714;container-type:inline-size}
+.fiscal-original-journal{width:max-content;max-width:100%;margin:0 auto;white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.4 "Courier New",monospace;font-size:min(12.5px,calc(100cqw / (var(--cols,40) * .61)));color:#111}
+.fiscal-original-qr{margin:12px 0}.fiscal-original-qr img{width:150px;max-width:70%;image-rendering:pixelated}
+.receipt-extra{width:auto;min-width:0;font-size:12px}
+.receipt-extra.note{text-align:left;border-top:1px dashed #999;margin-top:8px;padding-top:10px}
+.receipt-signature{margin-top:10px;padding-top:10px;border-top:1px dashed #999;text-align:center;font:700 11px/1.5 "Courier New",monospace}
+.tpl-kompaktan .fiscal-original-journal{font-size:min(10px,calc(100cqw / (var(--cols,40) * .61)))}
+.fiscal-paper.tpl-kompaktan{padding:10px 8px}
+.tpl-istaknut .receipt-extra.note{background:none;color:#111;font-weight:400;font-size:12px}
+.receipt-modal .modal-body{padding:14px;background:var(--bg)}
+#note{width:100%;min-height:104px;padding:10px 12px;resize:vertical}
+.checkout-layout>*,.form-grid>*{min-width:0}
+
+/* naplata na telefonu: stavke kao kartice, ništa ne izlazi van ekrana */
+@media(max-width:900px){
+.checkout-layout{grid-template-columns:minmax(0,1fr)}
+.checkout-layout>aside{position:static!important}
+.form-grid{grid-template-columns:minmax(0,1fr)}
+.method-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.checkout-table,.checkout-table tbody,.checkout-table tr,.checkout-table td{display:block;width:100%}
+.checkout-table thead{display:none}
+.checkout-table tr{position:relative;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:10px}
+.checkout-table td{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:5px 0;border:0;background:none;box-shadow:none}
+.checkout-table td[data-label]::before{content:attr(data-label);color:var(--muted);font-size:12px}
+.checkout-table td select{max-width:65%}
+.checkout-table td.c-name{display:block;padding-right:44px;overflow-wrap:anywhere}
+.checkout-table td.c-remove{position:absolute;top:8px;right:8px;width:auto;padding:0}
+.checkout-table td.empty{display:block}
+}
+@media print{.fiscal-paper{width:76mm;padding:0;border:0;box-shadow:none;border-radius:0}.fiscal-paper.tpl-linije{border:3px dashed #000;padding:6px}.fiscal-paper.tpl-istaknut{border:6px double #000;padding:6px}}
