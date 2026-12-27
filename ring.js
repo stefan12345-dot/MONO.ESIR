@@ -21,7 +21,7 @@
       if (!hideTimer) hideTimer = setTimeout(() => {
         hideTimer = null; clearTimeout(timer); timer = null;
         if (ring.classList.contains("on")) { ring.classList.remove("on"); try { ring.hidePopover(); } catch {} }
-      }, 250);
+      }, 100);
     } else if (!timer && !ring.classList.contains("on")) {
       // kratko kašnjenje da ne treperi kod brzih zahteva
       timer = setTimeout(() => { timer = null; if (busy > 0 || leaving) { ring.classList.add("on"); try { ring.showPopover(); } catch {} } }, 120);
@@ -37,10 +37,14 @@
 
   const originalFetch = window.fetch.bind(window);
   window.fetch = async (...args) => {
+    // ring samo kad korisnik nešto šalje ili čuva; čitanje i sinhronizacija idu u pozadini
+    const url = typeof args[0] === "string" ? args[0] : args[0]?.url || "";
+    const method = (args[1]?.method || args[0]?.method || "GET").toUpperCase();
+    if (method === "GET" || url.includes("/api/data/")) return originalFetch(...args);
     start();
     try { return await originalFetch(...args); } finally { done(); }
   };
-  if (document.readyState !== "complete") { start(); window.addEventListener("load", done, { once: true }); }
+  if (document.readyState === "loading") { start(); document.addEventListener("DOMContentLoaded", done, { once: true }); }
   document.addEventListener("click", e => {
     const a = e.target.closest?.("a[href]");
     if (!a || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || a.target === "_blank" || a.hasAttribute("download")) return;

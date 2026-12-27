@@ -136,8 +136,11 @@
       document.body.classList.add("locked");
       document.querySelector(".nav-list").insertAdjacentHTML("beforeend",'<a href="/podesavanja/" class="locked-link'+(active==="podesavanja"?" active":"")+'">'+icon("gear")+'<span>Podešavanja</span></a>');
     }
-    try{await sync();}catch(e){console.error("Sinhronizacija:",e);}
-    try{const r=await fetch("/api/receipt-settings",{cache:"no-store"});if(r.ok)receiptSettings=await r.json();}catch(e){}
+    // istovremeno, da stranica brže bude spremna
+    await Promise.all([
+      sync().catch(e=>console.error("Sinhronizacija:",e)),
+      fetch("/api/receipt-settings",{cache:"no-store"}).then(async r=>{if(r.ok)receiptSettings=await r.json();}).catch(()=>{})
+    ]);
     return true;
   }
   function showAvatar(src){const el=$("avatar");if(src){el.innerHTML="";const img=document.createElement("img");img.src=src;img.alt="Profilna slika";el.appendChild(img);}else{el.textContent=(document.getElementById("header-name").textContent||"?").split(/\s+/).slice(0,2).map(x=>x[0]).join("").toUpperCase();}}
