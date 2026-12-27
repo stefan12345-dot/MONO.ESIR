@@ -12,7 +12,7 @@
 <script src="/pos.js"></script><script>
 (async()=>{if(!await MONO.init("firma"))return;const $=id=>document.getElementById(id),key="mono_company_"+MONO.userKey(),ids=["name","address","city","pib","footer"],u=MONO.getUser();
 const d=JSON.parse(localStorage.getItem(key)||"null")||{name:u.companyName,city:u.settlement,pib:u.pib};ids.forEach(i=>$("f-"+i).value=d[i]||"");
-$("form").onsubmit=ev=>{ev.preventDefault();localStorage.setItem(key,JSON.stringify(Object.fromEntries(ids.map(i=>[i,$("f-"+i).value.trim()]))));$("saved").textContent="Sačuvano";};
+$("form").onsubmit=ev=>{ev.preventDefault();MONO.saveCompany(Object.fromEntries(ids.map(i=>[i,$("f-"+i).value.trim()])));$("saved").textContent="Sačuvano";};
 try{const t=await MONO.loadTaxLabels();$("tax").innerHTML=t.labels.map(x=>"<tr><td>"+MONO.escapeHtml(x.label)+"</td><td>"+MONO.escapeHtml(x.rate??"—")+"%</td><td>"+MONO.escapeHtml(x.category+(t.isExample?" (probno)":""))+"</td></tr>").join("");}catch(err){$("tax").innerHTML='<tr><td colspan="3">'+MONO.escapeHtml(err.message)+"</td></tr>";}
 })();
 </script></body></html>

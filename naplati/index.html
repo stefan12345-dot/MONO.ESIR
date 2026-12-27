@@ -71,7 +71,7 @@ $("book-receipt").onclick=async()=>{
    const company=MONO.getUser()||{};
    const invoice={company,number:fiscal.brojRacuna||"TEST-RAČUN",date:fiscal.sdcDateTime||new Date().toISOString(),cart,payments,subtotal:subtotal(),discount:discount(),due:cart.promet==="Avans"?sumPaid():due(),full:due(),note:$("note").value.trim(),fiscal,mode:result.mode||"test"};
    const done=MONO.getCarts();delete done[cart.id];MONO.saveCarts(done);
-   const old=JSON.parse(localStorage.getItem("mono_completed_"+MONO.userKey())||"[]");old.push(invoice);localStorage.setItem("mono_completed_"+MONO.userKey(),JSON.stringify(old));
+   const old=JSON.parse(localStorage.getItem("mono_completed_"+MONO.userKey())||"[]");old.push(invoice);MONO.saveReceipts(old);
    button.textContent="Fiskalizovano u test režimu";afterSale(invoice);
    setTimeout(()=>window.print(),300);
  }catch(error){

@@ -71,6 +71,35 @@ CREATE TABLE IF NOT EXISTS pu_settings (
   updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 `);
+      await db.execute(`
+CREATE TABLE IF NOT EXISTS products (
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  id TEXT NOT NULL,
+  name TEXT NOT NULL,
+  price REAL NOT NULL,
+  data TEXT NOT NULL,
+  updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (user_id, id)
+);
+`);
+      await db.execute(`
+CREATE TABLE IF NOT EXISTS receipts (
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  id TEXT NOT NULL,
+  number TEXT NOT NULL,
+  issued_at TEXT NOT NULL,
+  data TEXT NOT NULL,
+  updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (user_id, id)
+);
+`);
+      await db.execute(`
+CREATE TABLE IF NOT EXISTS company_settings (
+  user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  data TEXT NOT NULL,
+  updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+`);
     })().catch(error => {
       dbReady = undefined;
       throw error;
@@ -535,6 +564,57 @@ app.post("/api/fiskal/receipt", async (req, res) => {
     return jsonError(res, 400, error.message || "Račun nije moguće poslati.");
   }
 });
+
+// Artikli, izdati računi i podaci o firmi; svaki korisnik vidi samo svoje.
+const dataJson = express.json({ limit: "300kb" });
+const dataRoute = handler => [(req, res, next) => readSession(req) ? next() : jsonError(res, 401, "Niste prijavljeni."), dataJson, async (req, res) => {
+  try {
+    await handler(req, res, readSession(req), await getDatabase());
+  } catch (error) {
+    console.error("Data error:", error.message);
+    return jsonError(res, 500, "Podaci nisu sačuvani ili učitani.");
+  }
+}];
+app.get("/api/data", dataRoute(async (_req, res, userId, database) => {
+  const rows = async sql => (await database.execute({ sql, args: [userId] })).rows.map(row => JSON.parse(row.data));
+  res.json({
+    products: await rows("SELECT data FROM products WHERE user_id = ? ORDER BY rowid"),
+    receipts: await rows("SELECT data FROM receipts WHERE user_id = ? ORDER BY issued_at, rowid"),
+    company: (await rows("SELECT data FROM company_settings WHERE user_id = ?"))[0] || null
+  });
+}));
+app.put("/api/data/products", dataRoute(async (req, res, userId, database) => {
+  const { id, item } = req.body || {};
+  if (!id || !item?.name || !Number.isFinite(Number(item.price))) return jsonError(res, 400, "Neispravan artikal.");
+  await database.execute({
+    sql: `INSERT INTO products (user_id, id, name, price, data) VALUES (?, ?, ?, ?, ?)
+          ON CONFLICT(user_id, id) DO UPDATE SET name = excluded.name, price = excluded.price, data = excluded.data, updated_at = CURRENT_TIMESTAMP`,
+    args: [userId, String(id), String(item.name), Number(item.price), JSON.stringify(item)]
+  });
+  res.json({ ok: true });
+}));
+app.delete("/api/data/products", dataRoute(async (req, res, userId, database) => {
+  await database.execute({ sql: "DELETE FROM products WHERE user_id = ? AND id = ?", args: [userId, String(req.body?.id || "")] });
+  res.json({ ok: true });
+}));
+app.put("/api/data/receipts", dataRoute(async (req, res, userId, database) => {
+  const { id, item } = req.body || {};
+  if (!id || !item?.cart) return jsonError(res, 400, "Neispravan račun.");
+  await database.execute({
+    sql: `INSERT INTO receipts (user_id, id, number, issued_at, data) VALUES (?, ?, ?, ?, ?)
+          ON CONFLICT(user_id, id) DO UPDATE SET data = excluded.data, updated_at = CURRENT_TIMESTAMP`,
+    args: [userId, String(id), String(item.number || ""), String(item.date || ""), JSON.stringify(item)]
+  });
+  res.json({ ok: true });
+}));
+app.put("/api/data/company", dataRoute(async (req, res, userId, database) => {
+  await database.execute({
+    sql: `INSERT INTO company_settings (user_id, data) VALUES (?, ?)
+          ON CONFLICT(user_id) DO UPDATE SET data = excluded.data, updated_at = CURRENT_TIMESTAMP`,
+    args: [userId, JSON.stringify(req.body?.item || {})]
+  });
+  res.json({ ok: true });
+}));
 
 app.use("/api", (_req, res) => jsonError(res, 404, "API ruta nije pronađena."));
 app.use((req, res, next) => {

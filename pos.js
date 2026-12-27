@@ -7,7 +7,58 @@
   function write(key, value) { localStorage.setItem(key, JSON.stringify(value)); }
   function userKey() { return encodeURIComponent(username || "guest"); }
   function getProducts() { return read(keys.products + userKey(), []); }
-  function saveProducts(v) { write(keys.products + userKey(), v); }
+  function saveProducts(v) { track("products", getProducts(), v, p => p.id); write(keys.products + userKey(), v); flush(); }
+  // Turso je glavno mesto čuvanja; localStorage je kopija, a neposlate izmene čekaju u "pending".
+  const receiptId = r => [r.cart.id, r.cart.promet, r.cart.racun || "Prodaja", r.number].join("|");
+  const getReceipts = () => read(keys.completed + userKey(), []);
+  const companyKey = () => "mono_company_" + userKey(), pendingKey = () => "mono_pending_" + userKey();
+  const stamp = del => ({ del, t: Date.now() + Math.random() });
+  function track(kind, before, after, idOf) {
+    const pending = read(pendingKey(), {}), old = new Map(before.map(x => [idOf(x), JSON.stringify(x)]));
+    after.forEach(x => { if (old.get(idOf(x)) !== JSON.stringify(x)) pending[kind + ":" + idOf(x)] = stamp(false); old.delete(idOf(x)); });
+    old.forEach((_, id) => { pending[kind + ":" + id] = stamp(true); });
+    write(pendingKey(), pending);
+  }
+  function saveReceipts(v) { track("receipts", getReceipts(), v, receiptId); write(keys.completed + userKey(), v); flush(); }
+  function saveCompany(v) { write(companyKey(), v); const p = read(pendingKey(), {}); p["company:"] = stamp(false); write(pendingKey(), p); return flush(); }
+  const local = { products: [getProducts, p => p.id], receipts: [getReceipts, receiptId] };
+  let queue = Promise.resolve();
+  function flush() { return queue = queue.then(send).catch(() => {}); }
+  async function send() {
+    for (const [key, mark] of Object.entries(read(pendingKey(), {}))) {
+      const cut = key.indexOf(":"), kind = key.slice(0, cut), id = key.slice(cut + 1);
+      const item = kind === "company" ? read(companyKey(), {}) : local[kind][0]().find(x => local[kind][1](x) === id);
+      if (!mark.del && !item) continue;
+      const res = await fetch("/api/data/" + kind, { method: mark.del ? "DELETE" : "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, item }) });
+      if (!res.ok) continue;
+      const now = read(pendingKey(), {});
+      if (now[key]?.t === mark.t) { delete now[key]; write(pendingKey(), now); }
+    }
+  }
+  async function sync() {
+    const flag = "mono_synced_" + userKey();
+    if (!localStorage.getItem(flag)) {
+      // prvi put: prebaci ono što je već sačuvano u ovom pregledaču
+      track("products", [], getProducts(), p => p.id);
+      track("receipts", [], getReceipts(), receiptId);
+      if (localStorage.getItem(companyKey())) saveCompany(read(companyKey(), {}));
+      localStorage.setItem(flag, "1");
+    }
+    await flush();
+    const res = await fetch("/api/data", { cache: "no-store" });
+    if (!res.ok) return;
+    const data = await res.json(), pending = read(pendingKey(), {});
+    for (const [kind, key] of [["products", keys.products], ["receipts", keys.completed]]) {
+      const [get, idOf] = local[kind], merged = new Map(data[kind].map(x => [idOf(x), x])), mine = new Map(get().map(x => [idOf(x), x]));
+      for (const [name, mark] of Object.entries(pending)) {
+        if (!name.startsWith(kind + ":")) continue;
+        const id = name.slice(kind.length + 1);
+        if (mark.del) merged.delete(id); else if (mine.has(id)) merged.set(id, mine.get(id));
+      }
+      write(key + userKey(), [...merged.values()]);
+    }
+    if (data.company && !pending["company:"]) write(companyKey(), data.company);
+  }
   function getCarts() { return read(keys.carts + userKey(), {}); }
   function saveCarts(v) { write(keys.carts + userKey(), v); }
   function getCart(id) { return getCarts()[id] || null; }
@@ -85,6 +136,7 @@
       document.body.classList.add("locked");
       document.querySelector(".nav-list").insertAdjacentHTML("beforeend",'<a href="/podesavanja/" class="locked-link'+(active==="podesavanja"?" active":"")+'">'+icon("gear")+'<span>Podešavanja</span></a>');
     }
+    try{await sync();}catch(e){console.error("Sinhronizacija:",e);}
     try{const r=await fetch("/api/receipt-settings",{cache:"no-store"});if(r.ok)receiptSettings=await r.json();}catch(e){}
     return true;
   }
@@ -174,5 +226,5 @@
     const buttons=()=>document.querySelectorAll(".btn, .small-btn, .user-menu button").forEach(b=>{if(b.querySelector("i"))return;const w=words.find(x=>b.textContent.includes(x[0]));if(w){b.textContent=b.textContent.replace(/[＋←→]/g,"").trim();b.insertAdjacentHTML("afterbegin",icon(w[1])+" ");}});
     buttons();new MutationObserver(buttons).observe(document.body,{childList:true,subtree:true});
   }
-  window.MONO={SIGNATURE,showReceipt,openReceipt,init,getProducts,saveProducts,getCarts,saveCarts,getCart,saveCart,money,escapeHtml,userKey,getUser:()=>currentUser,loadTaxLabels,fillTaxSelect};
+  window.MONO={SIGNATURE,showReceipt,openReceipt,init,getProducts,saveProducts,saveReceipts,saveCompany,getCarts,saveCarts,getCart,saveCart,money,escapeHtml,userKey,getUser:()=>currentUser,loadTaxLabels,fillTaxSelect};
 })();
