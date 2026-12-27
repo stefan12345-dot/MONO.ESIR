@@ -337,7 +337,8 @@ async function puRow(userId) {
 // Ključ korisnika ima prednost; ako ga nema, koristi se serverski.
 async function userApiKey(userId) {
   const row = await puRow(userId);
-  return row?.api_key_enc ? decrypt(row.api_key_enc) : process.env.FISKALAPI_API_KEY;
+  // Samo ključ koji je ovaj korisnik sam uneo; nema zajedničkog ključa za sve naloge.
+  return row?.api_key_enc ? decrypt(row.api_key_enc) : "";
 }
 async function savePu(userId, fields) {
   const names = Object.keys(fields);
@@ -408,7 +409,7 @@ app.delete("/api/pu/certificate", puRoute(async (_req, res, userId) => {
   res.json({ ok: true });
 }));
 
-async function fiskalApiFetch(path, options = {}, key = process.env.FISKALAPI_API_KEY) {
+async function fiskalApiFetch(path, options = {}, key = "") {
   if (!key) throw new Error("FISKALAPI_NOT_CONFIGURED");
   if (!key.startsWith("fapi_test_")) throw new Error("FISKALAPI_TEST_KEY_REQUIRED");
   const response = await fetch("https://api.fiskalapi.rs" + path, {
@@ -438,7 +439,7 @@ app.get("/api/fiskal/status", async (req, res) => {
     const data = await fiskalApiFetch("/api/status", {}, await userApiKey(readSession(req)));
     return res.json(data);
   } catch (error) {
-    if (error.message === "FISKALAPI_NOT_CONFIGURED") return jsonError(res, 503, "Administrator još nije podesio FISKALAPI_API_KEY.");
+    if (error.message === "FISKALAPI_NOT_CONFIGURED") return jsonError(res, 503, "Unesite svoj FiskalAPI ključ u Podešavanja → Povezivanje sa PU.");
     if (error.message === "FISKALAPI_TEST_KEY_REQUIRED") return jsonError(res, 503, "MONO.ESIR trenutno prihvata samo fapi_test_ ključ. Live ključevi su blokirani.");
     return res.status(error.status || 502).json({ error: error.message || "FiskalAPI trenutno nije dostupan.", details: error.details || null });
   }
@@ -528,7 +529,7 @@ app.post("/api/fiskal/receipt", async (req, res) => {
     const data = await fiskalApiFetch(endpoint, { method: "POST", body: JSON.stringify(payload) }, await userApiKey(readSession(req)));
     return res.json({ ok: true, mode: data.mode || "test", receipt: data });
   } catch (error) {
-    if (error.message === "FISKALAPI_NOT_CONFIGURED") return jsonError(res, 503, "FiskalAPI test ključ nije podešen na serveru.");
+    if (error.message === "FISKALAPI_NOT_CONFIGURED") return jsonError(res, 503, "Unesite svoj FiskalAPI ključ u Podešavanja → Povezivanje sa PU.");
     if (error.message === "FISKALAPI_TEST_KEY_REQUIRED") return jsonError(res, 503, "Potreban je test ključ koji počinje sa fapi_test_.");
     if (error.status) return res.status(error.status).json({ error: error.message, details: error.details || null });
     return jsonError(res, 400, error.message || "Račun nije moguće poslati.");
