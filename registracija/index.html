@@ -5,47 +5,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Mono ESIR &middot; Registracija</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css">
-<link rel="stylesheet" href="../style.css">
 <link rel="stylesheet" href="/loading.css">
 <link rel="icon" href="../favikon.svg">
-<style>
-  a[href="/registracija/unesi.podatke/"] {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 100%;
-    height: 46px;
-    margin-top: 8px;
-    background-color: #2563eb;
-    color: #ffffff;
-    border: none;
-    border-radius: 6px;
-    font-family: inherit;
-    font-size: 15px;
-    font-weight: 600;
-    text-decoration: none;
-    cursor: pointer;
-    transition: background-color 0.14s ease, transform 0.08s ease;
-  }
-
-  a[href="/registracija/unesi.podatke/"]:hover {
-    background-color: #1d4ed8;
-  }
-
-  a[href="/registracija/unesi.podatke/"]:active {
-    background-color: #0a1042;
-    transform: scale(0.985);
-  }
-</style>
-<link rel="stylesheet" href="/theme.css">
+<link rel="stylesheet" href="/app.css">
 </head>
-<body>
+<body class="auth">
 <div id="mono-loading-bar" aria-hidden="true"></div>
 <img src="../logo.svg" alt="Mono ESIR" class="logo">
 <p>Mono ESIR za sve vrste trgovine.</p>
 <div class="login">
   <div class="grupa">
-    <a href="/registracija/unesi.podatke/">Unesi podatke za registraciju</a>
+    <a class="btn btn-primary" href="/registracija/unesi.podatke/">Unesi podatke za registraciju</a>
   </div>
 </div>
 <a href="/">Prijavi se</a>

@@ -1,0 +1,44 @@
+@import url("https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap");
+:root{--ink:#111827;--accent:#4f46e5;--bg:#f4f5fa;--line:#e5e7ef;--muted:#6b7280}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:14px/1.5 "Plus Jakarta Sans","Segoe UI",system-ui,sans-serif}
+h1{font-size:26px;font-weight:800;margin:0}h2{font-size:17px;font-weight:800}
+.app-header{position:sticky;top:0;z-index:10;height:64px;display:flex;align-items:center;gap:12px;padding:0 24px;background:#fff;border-bottom:1px solid var(--line);margin-left:240px}
+.brand,.menu-toggle,.sidebar-close,.sidebar-shade{display:none}
+.header-right{margin-left:auto;display:flex;align-items:center;gap:12px;font-weight:600}
+.avatar{width:40px;height:40px;border:0;border-radius:50%;background:#eef2ff;color:var(--accent);font-weight:800;overflow:hidden;padding:0}.avatar img{width:100%;height:100%;object-fit:cover}
+.sidebar{position:fixed;inset:0 auto 0 0;width:240px;z-index:31;display:flex;flex-direction:column;padding:20px 14px;background:var(--ink);color:#fff;overflow:auto}
+.sidebar-top{font-size:20px;font-weight:800;padding:0 10px 20px}
+.nav-list{display:grid;gap:4px}.nav-list a{padding:11px 12px;border-radius:10px;color:#c7cbd6;text-decoration:none;font-weight:600}.nav-list a:hover{background:#ffffff14;color:#fff}.nav-list a.active{background:var(--accent);color:#fff}
+.logout{margin-top:auto;padding:10px;border:1px solid #374151;border-radius:10px;background:none;color:#c7cbd6}
+.page{margin-left:240px;padding:28px}.page-title{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:20px}.page-title p,.muted{color:var(--muted);margin:4px 0 0}.page-kicker,.kasa-eyebrow{display:none}
+.panel,.stat-card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:20px;margin-bottom:16px}
+.panel-heading{display:flex;justify-content:space-between;gap:10px;margin-bottom:14px}
+.btn{border-radius:10px;font-weight:600}.btn-primary{--bs-btn-bg:#4f46e5;--bs-btn-border-color:#4f46e5;--bs-btn-hover-bg:#4338ca;--bs-btn-hover-border-color:#4338ca;--bs-btn-disabled-bg:#4f46e5;--bs-btn-disabled-border-color:#4f46e5}
+.small-btn{border:1px solid var(--line);border-radius:8px;background:#fff;padding:5px 10px}
+input:not([type=checkbox]):not([type=file]),select{min-height:42px;border:1px solid #d1d5e0;border-radius:10px;padding:0 12px;background-color:#fff;max-width:100%}
+.field{display:grid;gap:6px}.form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px}
+.table-wrap{overflow:auto}table{width:100%}th{font-size:12px;color:var(--muted)}td,th{padding:10px}.num{text-align:right}.empty{text-align:center;color:var(--muted);padding:32px!important}
+.pill{background:#ecfdf3;color:#067647;border-radius:20px;padding:4px 10px;font-size:12px}
+.stats-row,.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px}.stat-card strong{display:block;font-size:24px}
+.tiles a{display:block;padding:28px 22px;border-radius:18px;background:#fff;border:1px solid var(--line);color:var(--ink);text-decoration:none;font-size:20px;font-weight:800}.tiles a:first-child{background:var(--accent);color:#fff}
+.catalog-toolbar{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}.product-row-actions{display:flex;gap:6px}
+.mono-modal{border:0;border-radius:16px;width:min(640px,94vw);padding:0}.mono-modal::backdrop{background:#11182799}.modal-header,.modal-body{padding:20px}.modal-header{display:flex;justify-content:space-between}.modal-close{border:0;background:none;font-size:22px}.modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:20px}
+.checkout-layout{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;align-items:start}.payment-row{display:grid;grid-template-columns:1fr 140px 40px;gap:8px;align-items:end;margin-bottom:10px}.summary-line{display:flex;justify-content:space-between;padding:7px 0}.summary-line.total{font-size:22px;font-weight:800}.notice{background:#fffbeb;padding:12px;border-radius:10px}
+.kasa-workspace{margin-left:240px;height:calc(100vh - 64px);display:grid;grid-template-columns:minmax(0,1fr) 400px;grid-template-rows:minmax(0,1fr) auto;grid-template-areas:"catalog receipt" "catalog pay";gap:0 16px;padding:16px}
+.kasa-catalog{grid-area:catalog;display:flex;flex-direction:column;min-height:0}.kasa-receipt{grid-area:receipt;display:flex;flex-direction:column;min-height:0;background:#fff;border-radius:16px 16px 0 0;padding:16px}.kasa-payment{grid-area:pay;background:#fff;border-radius:0 0 16px 16px;padding:0 16px 16px}
+.fiscal-status-panel,.catalog-foot,.group-note,.manage-products{display:none}
+.kasa-search input{width:100%}.kasa-selectors,.receipt-tools{display:flex;gap:8px;justify-content:space-between;align-items:end;margin:8px 0}.kasa-selectors label{flex:1;font-size:12px}.kasa-selectors select{width:100%}
+.receipt-head,.catalog-head,.catalog-group{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}.receipt-head h1,.catalog-head h2{font-size:18px}
+.receipt-table-wrap{flex:1;overflow:auto;min-height:60px}.kasa-table small{display:block;color:var(--muted)}.chosen td{background:#eef2ff}.remove-line{border:0;background:none;color:#dc2626;font-size:18px}
+.receipt-total{display:flex;justify-content:space-between;align-items:center;border-top:2px dashed var(--line);padding-top:10px}.receipt-total strong{font-size:28px;font-weight:800}
+.quantity-edit label{display:none}.quantity-edit button{width:34px;height:34px;border:1px solid var(--line);border-radius:8px;background:#fff}.quantity-edit input{width:60px;min-height:34px!important}.clear-sale{border:0;background:none;color:#dc2626}
+.payment-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}.pay-tile{min-height:56px;border:0;border-radius:12px;color:#fff;font-weight:800}.cash{background:#12a150}.card.pay-tile{background:var(--accent)}.pay-tile.other{grid-column:1/-1;background:var(--ink);min-height:44px}
+.product-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;overflow:auto;align-content:start}
+.kasa-product-tile{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-height:130px;padding:14px;border:1px solid var(--line);border-radius:16px;background:#fff;text-align:left}.kasa-product-tile:hover{border-color:var(--accent)}.kasa-product-tile b{color:var(--accent);font-size:17px;margin-top:auto}.kasa-product-tile small{color:var(--muted)}.tile-mark{width:34px;height:34px;display:grid;place-items:center;border-radius:10px;background:#eef2ff;color:var(--accent);font-weight:800}
+.receipt{display:none}.fiscal-original-journal{white-space:pre-wrap;font:10px/1.35 "Courier New",monospace}.fiscal-original-qr{text-align:center}.fiscal-original-qr img{width:34mm}
+.auth{display:grid;place-content:center;justify-items:center;gap:14px;padding:20px;background:var(--ink)}.auth>p,.auth>a{color:#c7cbd6}.auth .logo{width:220px}.auth .login{width:min(360px,90vw);background:#fff;border-radius:18px;padding:26px;display:grid;gap:12px}.auth .grupa{display:grid;gap:6px}
+@media(max-width:900px){.app-header,.page,.kasa-workspace{margin-left:0}.menu-toggle,.sidebar-close{display:block;border:0;background:none;color:inherit;font-size:22px}.sidebar{transform:translateX(-105%);transition:.2s}.sidebar.show{transform:none}.sidebar-shade.show{display:block;position:fixed;inset:0;z-index:30;background:#0008}.header-name{display:none}.page{padding:16px}.checkout-layout{grid-template-columns:1fr}.kasa-workspace{display:flex;flex-direction:column;height:auto;gap:0}.kasa-catalog{margin-bottom:16px}}
+@media print{@page{size:80mm auto;margin:2mm}body{background:#fff}.app-header,.sidebar,.page>*:not(.receipt){display:none!important}.page{margin:0;padding:0}.receipt{display:block;width:76mm}}
+.kasa-search>span{display:none}.pay-tile span{margin-right:6px}
+.pay-tile.card{flex-direction:row;align-items:center;justify-content:center}
