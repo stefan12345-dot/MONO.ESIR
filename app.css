@@ -88,3 +88,9 @@ input:not([type=checkbox]):not([type=file]),select{min-height:42px;border:1px so
 .tpl-kompaktan .receipt-extra{font-size:9px;line-height:1.25;text-align:left;padding:2px 0}
 .receipt-form textarea,.receipt-form select{width:100%;margin-bottom:12px}
 #look-preview{width:300px;max-width:100%;border:1px solid var(--line);margin:12px 0}
+
+.settings-box summary{cursor:pointer;font-weight:700;font-size:18px}.settings-box[open] summary{margin-bottom:14px}
+.settings-box h3{margin-top:22px}.settings-box input.form-control{margin-bottom:12px}
+.look-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;margin-bottom:16px}
+.look-card{border:2px solid var(--line);border-radius:12px;padding:10px;cursor:pointer;font-weight:600}
+.look-card:has(input:checked){border-color:#2563eb}.look-card .fiscal-paper{width:100%;margin-top:8px}

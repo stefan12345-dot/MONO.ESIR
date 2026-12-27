@@ -1,4 +1,6 @@
 import express from "express";
+import { createSecureContext } from "node:tls";
+import { createCipheriv, createDecipheriv, hkdfSync } from "node:crypto";
 import { createClient } from "@libsql/client/web";
 import {
   createHmac,
@@ -18,7 +20,8 @@ const production = process.env.NODE_ENV === "production";
 
 app.disable("x-powered-by");
 app.set("trust proxy", 1);
-app.use(express.json({ limit: "12kb" }));
+const smallJson = express.json({ limit: "12kb" });
+app.use((req, res, next) => req.path.toLowerCase().startsWith("/api/pu/certificate") ? next() : smallJson(req, res, next));
 
 let db;
 let dbReady;
@@ -56,6 +59,15 @@ CREATE TABLE IF NOT EXISTS receipt_settings (
   template TEXT NOT NULL DEFAULT 'obican' CHECK (template IN ('obican','linije','istaknut','kompaktan')),
   header TEXT NOT NULL DEFAULT '' CHECK (length(header) <= 300),
   footer TEXT NOT NULL DEFAULT '' CHECK (length(footer) <= 300),
+  updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+`);
+      await db.execute(`
+CREATE TABLE IF NOT EXISTS pu_settings (
+  user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  api_key_enc TEXT,
+  cert_name TEXT,
+  cert_enc TEXT,
   updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 `);
@@ -302,8 +314,101 @@ app.post("/api/auth/logout", (_req, res) => {
 });
 
 
-async function fiskalApiFetch(path, options = {}) {
-  const key = process.env.FISKALAPI_API_KEY;
+// Tajni podaci korisnika se u bazi čuvaju šifrovani (AES-256-GCM).
+const secretKey = () => Buffer.from(hkdfSync("sha256", process.env.SESSION_SECRET, "mono-esir", "pu-settings", 32));
+function encrypt(text) {
+  const iv = randomBytes(12);
+  const cipher = createCipheriv("aes-256-gcm", secretKey(), iv);
+  const data = Buffer.concat([cipher.update(text, "utf8"), cipher.final()]);
+  return [iv, cipher.getAuthTag(), data].map(b => b.toString("base64")).join(".");
+}
+function decrypt(value) {
+  const [iv, tag, data] = value.split(".").map(part => Buffer.from(part, "base64"));
+  const decipher = createDecipheriv("aes-256-gcm", secretKey(), iv);
+  decipher.setAuthTag(tag);
+  return Buffer.concat([decipher.update(data), decipher.final()]).toString("utf8");
+}
+
+async function puRow(userId) {
+  const database = await getDatabase();
+  const result = await database.execute({ sql: "SELECT api_key_enc, cert_name FROM pu_settings WHERE user_id = ?", args: [userId] });
+  return result.rows[0];
+}
+// Ključ korisnika ima prednost; ako ga nema, koristi se serverski.
+async function userApiKey(userId) {
+  const row = await puRow(userId);
+  return row?.api_key_enc ? decrypt(row.api_key_enc) : process.env.FISKALAPI_API_KEY;
+}
+async function savePu(userId, fields) {
+  const names = Object.keys(fields);
+  const database = await getDatabase();
+  await database.execute({
+    sql: `INSERT INTO pu_settings (user_id, ${names.join(", ")}) VALUES (?, ${names.map(() => "?").join(", ")})
+          ON CONFLICT(user_id) DO UPDATE SET ${names.map(n => `${n} = excluded.${n}`).join(", ")}, updated_at = CURRENT_TIMESTAMP`,
+    args: [userId, ...Object.values(fields)]
+  });
+}
+
+function puRoute(handler) {
+  return async (req, res) => {
+    try {
+      requireConfiguration();
+      const userId = readSession(req);
+      if (!userId) return jsonError(res, 401, "Niste prijavljeni.");
+      await handler(req, res, userId);
+    } catch (error) {
+      console.error("PU settings error:", error.message);
+      return jsonError(res, 500, "Podešavanje nije sačuvano ili učitano.");
+    }
+  };
+}
+
+app.get("/api/pu/settings", puRoute(async (_req, res, userId) => {
+  const row = await puRow(userId);
+  const key = row?.api_key_enc ? decrypt(row.api_key_enc) : "";
+  res.json({ apiKey: key ? "fapi_test_…" + key.slice(-4) : "", certName: row?.cert_name || "" });
+}));
+
+app.put("/api/pu/api-key", puRoute(async (req, res, userId) => {
+  const key = String(req.body?.apiKey || "").trim();
+  if (!/^fapi_test_[A-Za-z0-9_-]{4,200}$/.test(key)) return jsonError(res, 400, "Unesite test ključ koji počinje sa fapi_test_. Live ključevi su blokirani.");
+  try {
+    await fiskalApiFetch("/api/status", {}, key);
+  } catch (error) {
+    return jsonError(res, 400, "Ključ nije sačuvan, provera nije prošla: " + error.message);
+  }
+  await savePu(userId, { api_key_enc: encrypt(key) });
+  res.json({ ok: true });
+}));
+
+app.delete("/api/pu/api-key", puRoute(async (_req, res, userId) => {
+  await savePu(userId, { api_key_enc: null });
+  res.json({ ok: true });
+}));
+
+app.put("/api/pu/certificate", (req, res, next) => readSession(req) ? next() : jsonError(res, 401, "Niste prijavljeni."), express.json({ limit: "200kb" }), puRoute(async (req, res, userId) => {
+  const name = String(req.body?.name || "").slice(0, 120);
+  const password = String(req.body?.password || "");
+  const pak = String(req.body?.pak || "").trim().toUpperCase();
+  const pfx = Buffer.from(String(req.body?.file || ""), "base64");
+  if (!/\.(pfx|p12)$/i.test(name) || !pfx.length || pfx.length > 100 * 1024) return jsonError(res, 400, "Izaberite .pfx ili .p12 fajl do 100 KB.");
+  if (!password || password.length > 100) return jsonError(res, 400, "Unesite lozinku sertifikata.");
+  if (!/^[A-Z0-9]{6}$/.test(pak)) return jsonError(res, 400, "PAK ima 6 znakova (slova i cifre).");
+  try {
+    createSecureContext({ pfx, passphrase: password });
+  } catch (error) {
+    return jsonError(res, 400, /mac verify|password/i.test(error.message) ? "Pogrešna lozinka sertifikata." : "Fajl nije moguće otvoriti: " + error.message);
+  }
+  await savePu(userId, { cert_name: name, cert_enc: encrypt(JSON.stringify({ pfx: pfx.toString("base64"), password, pak })) });
+  res.json({ ok: true });
+}));
+
+app.delete("/api/pu/certificate", puRoute(async (_req, res, userId) => {
+  await savePu(userId, { cert_name: null, cert_enc: null });
+  res.json({ ok: true });
+}));
+
+async function fiskalApiFetch(path, options = {}, key = process.env.FISKALAPI_API_KEY) {
   if (!key) throw new Error("FISKALAPI_NOT_CONFIGURED");
   if (!key.startsWith("fapi_test_")) throw new Error("FISKALAPI_TEST_KEY_REQUIRED");
   const response = await fetch("https://api.fiskalapi.rs" + path, {
@@ -330,7 +435,7 @@ async function fiskalApiFetch(path, options = {}) {
 app.get("/api/fiskal/status", async (req, res) => {
   try {
     if (!readSession(req)) return jsonError(res, 401, "Niste prijavljeni.");
-    const data = await fiskalApiFetch("/api/status");
+    const data = await fiskalApiFetch("/api/status", {}, await userApiKey(readSession(req)));
     return res.json(data);
   } catch (error) {
     if (error.message === "FISKALAPI_NOT_CONFIGURED") return jsonError(res, 503, "Administrator još nije podesio FISKALAPI_API_KEY.");
@@ -420,7 +525,7 @@ app.post("/api/fiskal/receipt", async (req, res) => {
       cashier: String(req.body.cashier || "").slice(0, 50) || undefined
     };
     const endpoint = (training ? "/api/racuni/obuka" : advance ? "/api/racuni/avans" : "/api/racuni") + (refund ? "/refundacija" : "");
-    const data = await fiskalApiFetch(endpoint, { method: "POST", body: JSON.stringify(payload) });
+    const data = await fiskalApiFetch(endpoint, { method: "POST", body: JSON.stringify(payload) }, await userApiKey(readSession(req)));
     return res.json({ ok: true, mode: data.mode || "test", receipt: data });
   } catch (error) {
     if (error.message === "FISKALAPI_NOT_CONFIGURED") return jsonError(res, 503, "FiskalAPI test ključ nije podešen na serveru.");
