@@ -13,7 +13,7 @@
 <dialog class="mono-modal" id="split-modal"><div class="modal-body"><h2>Iznos po načinu plaćanja</h2><div id="split-rows"></div><p id="split-left" role="status"></p><button class="btn btn-primary" id="split-save" type="button">Sačuvaj</button> <button class="btn btn-outline-secondary" id="split-cancel" type="button">Otkaži</button></div></dialog>
 <div style="height:1px;background:#e9edf3;margin:22px 0"></div><div class="form-grid"><div class="field"><label for="discount">Popust (%)</label><input class="form-control" id="discount" type="number" min="0" max="100" step=".01" value="0"></div><div class="field"><label for="note">Napomena na računu</label><textarea class="form-control" id="note" rows="4" maxlength="250" placeholder="Opcionalna napomena"></textarea></div></div>
 <label style="display:flex;align-items:center;gap:10px;margin-top:18px;font-size:13px;font-weight:600;color:#344054"><input type="checkbox" id="free-receipt"> Izdaj besplatan račun (0,00 RSD)</label>
-<div class="notice" style="margin-top:18px">Vaučeri i poklon kartice su trenutno samo načini plaćanja. Provera broja kartice, skeniranje i kontrola raspoloživog stanja još nisu implementirani.</div></div>
+<dialog class="mono-modal" id="card-modal"><form class="modal-body" id="card-form"><h2 id="card-title"></h2><label class="field"><span>Broj kartice ili vaučera</span><input class="form-control" id="card-number" maxlength="40" autocomplete="off" required></label><p class="text-danger" id="card-error" role="status"></p><button class="btn btn-primary">Potvrdi</button> <button class="btn btn-outline-secondary" id="card-cancel" type="button">Otkaži</button></form></dialog></div>
 </section>
 <aside class="panel" style="position:sticky;top:92px"><div class="page-kicker">REKAPITULACIJA</div><h2 style="margin:0 0 18px;color:#0a1042;font-size:19px">Iznos za naplatu</h2><div class="summary-line"><span>Međuzbir</span><strong id="subtotal">0,00 RSD</strong></div><div class="summary-line"><span>Popust</span><strong id="discount-value">0,00 RSD</strong></div><div class="summary-line total"><span>Ukupno</span><strong id="due">0,00 RSD</strong></div><div style="height:1px;background:#e9edf3;margin:17px 0"></div><div class="summary-line"><span>Uplaćeno</span><strong id="paid">0,00 RSD</strong></div><div class="summary-line"><span>Preostalo</span><strong id="difference">0,00 RSD</strong></div><button class="btn btn-primary" id="book-receipt" style="width:100%;margin-top:21px;min-height:50px">Uknjiži račun i štampaj →</button><p class="muted" style="line-height:1.6;margin:12px 0 0">Pre štampanja proverite da je raspoređeno plaćanje jednako ukupnom iznosu.</p></aside>
 </div></main>
@@ -24,9 +24,16 @@ function renderRows(){$("checkout-rows").innerHTML=cart.items.map((x,i)=>'<tr><t
 const round=n=>Math.round(n*100)/100;
 function renderPayments(){$("method-buttons").innerHTML=METHODS.map(m=>{const on=payments.some(p=>p.method===m);return '<button type="button" class="method-btn'+(on?' on':'')+'" aria-pressed="'+on+'" data-method="'+m+'">'+m+'</button>';}).join("");
  document.querySelectorAll("#method-buttons [data-method]").forEach(b=>b.onclick=()=>toggle(b.dataset.method));
- $("payment-summary").textContent=payments.map(p=>p.method+": "+MONO.money(p.amount)).join(", ")||"Izaberite način plaćanja.";$("edit-amounts").hidden=payments.length<2;}
-function toggle(method){const before=payments.map(p=>({...p}));
- if(payments.some(p=>p.method===method))payments=payments.filter(p=>p.method!==method);else payments.push({method,amount:0});
+ $("payment-summary").textContent=payments.map(p=>p.method+(p.card?" ("+p.card+")":"")+": "+MONO.money(p.amount)).join(", ")||"Izaberite način plaćanja.";$("edit-amounts").hidden=payments.length<2;}
+const CARD_TYPES={"Vaučer":"voucher","Poklon kartica":"gift"};
+function askCard(method){$("card-title").textContent=method;$("card-number").value="";$("card-error").textContent="";$("card-modal").showModal();
+ $("card-cancel").onclick=()=>$("card-modal").close();
+ $("card-form").onsubmit=async ev=>{ev.preventDefault();const res=await fetch("/api/cards/check?type="+CARD_TYPES[method]+"&number="+encodeURIComponent($("card-number").value)),d=await res.json();
+  if(!res.ok){$("card-error").textContent=d.error;return;}$("card-modal").close();toggle(method,d.number);};}
+function toggle(method,card){
+ if(CARD_TYPES[method]&&!card&&!payments.some(p=>p.method===method))return askCard(method);
+ const before=payments.map(p=>({...p}));
+ if(payments.some(p=>p.method===method))payments=payments.filter(p=>p.method!==method);else payments.push({method,amount:0,...(card?{card}:{})});
  if(payments.length===1)payments[0].amount=due();
  renderPayments();update();if(payments.length>1)openSplit(before);}
 let cancelTo=null;

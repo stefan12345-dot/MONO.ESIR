@@ -5,7 +5,7 @@
   let currentUser = null;
   function read(key, fallback) { try { return JSON.parse(localStorage.getItem(key) || "null") ?? fallback; } catch { return fallback; } }
   function write(key, value) { localStorage.setItem(key, JSON.stringify(value)); }
-  function userKey() { return encodeURIComponent(username || "guest"); }
+  function userKey() { return encodeURIComponent(currentUser?.storageKey || username || "guest"); }
   function getProducts() { return read(keys.products + userKey(), []); }
   function saveProducts(v) { track("products", getProducts(), v, p => p.id); write(keys.products + userKey(), v); flush(); }
   // Turso je glavno mesto čuvanja; localStorage je kopija, a neposlate izmene čekaju u "pending".
@@ -107,7 +107,10 @@
     const data=await res.json(); if(!res.ok||!data.user){location.replace("/");return false;}
     username=data.user.username;
     currentUser=data.user;
-    $("header-name").textContent=data.user.ownerName||username;
+    if(data.user.mustChange){location.replace("/nova-lozinka/");return false;}
+    if(data.user.needsCompany){location.replace("/izbor-firme/");return false;}
+    const owner=data.user.role==="owner";
+    $("header-name").textContent=(data.user.ownerName||username)+" · "+data.user.companyName;
     const initials=(data.user.ownerName||username).split(/\s+/).filter(Boolean).slice(0,2).map(x=>x[0].toUpperCase()).join("");
     $("avatar").textContent=initials;
     $("sidebar-shade").addEventListener("click",closeMenu);
@@ -120,7 +123,7 @@
       const reader=new FileReader();reader.onload=()=>{localStorage.setItem("mono_avatar_"+userKey(),reader.result);showAvatar(reader.result);};reader.readAsDataURL(file);
     });
     const menu=document.createElement("div");menu.className="user-menu";menu.hidden=true;
-    menu.innerHTML='<a href="/podesavanja/">Podešavanja</a><button type="button">Odjavi se</button>';
+    menu.innerHTML=(owner?'<a href="/administracija/">Administracija</a><a href="/izbor-firme/">Promeni firmu</a>':'')+'<a href="/podesavanja/">Podešavanja</a><button type="button">Odjavi se</button>';
     document.querySelector(".header-right").appendChild(menu);
     $("avatar").title="Nalog";
     $("avatar").addEventListener("click",e=>{e.stopPropagation();menu.hidden=!menu.hidden;});
@@ -128,11 +131,12 @@
     menu.querySelector("button").onclick=()=>$("logout").click();
     showAvatar(localStorage.getItem("mono_avatar_"+userKey()));
     document.querySelectorAll("[data-nav]").forEach(a=>{if(a.dataset.nav===active)a.classList.add("active");});
+    if(owner)document.querySelector(".nav-list").insertAdjacentHTML("beforeend",'<a href="/administracija/" class="locked-link'+(active==="administracija"?" active":"")+'">'+icon("users")+'<span>Administracija</span></a>');
     decorate();
     let locked=false;
     try{const r=await fetch("/api/pu/settings",{cache:"no-store"});if(r.ok)locked=!(await r.json()).apiKey;}catch(e){}
     if(locked){
-      if(active!=="podesavanja"&&active!=="firma"){location.replace("/podesavanja/");return false;}
+      if(!["podesavanja","firma","administracija"].includes(active)){location.replace("/podesavanja/");return false;}
       document.body.classList.add("locked");
       document.querySelector(".nav-list").insertAdjacentHTML("beforeend",'<a href="/podesavanja/" class="locked-link'+(active==="podesavanja"?" active":"")+'">'+icon("gear")+'<span>Podešavanja</span></a>');
     }

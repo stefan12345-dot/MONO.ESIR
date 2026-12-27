@@ -10,6 +10,7 @@ import {
   timingSafeEqual
 } from "node:crypto";
 import { promisify } from "node:util";
+import { TABLES, setupRoles, useCards } from "./uloge.js";
 
 const scrypt = promisify(scryptCallback);
 const app = express();
@@ -100,6 +101,7 @@ CREATE TABLE IF NOT EXISTS company_settings (
   updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 `);
+      for (const sql of TABLES) await db.execute(sql);
     })().catch(error => {
       dbReady = undefined;
       throw error;
@@ -117,16 +119,22 @@ function makeCookie(value, maxAge = null) {
   return `${SESSION_COOKIE}=${value}; Path=/; HttpOnly; SameSite=Lax${age}${production ? "; Secure" : ""}`;
 }
 
-function createSession(userId) {
+function createSession(userId, extra = {}) {
   const payload = Buffer.from(JSON.stringify({
     sub: userId,
+    ...extra,
     exp: Math.floor(Date.now() / 1000) + SESSION_SECONDS
   })).toString("base64url");
   const signature = createHmac("sha256", process.env.SESSION_SECRET).update(payload).digest("base64url");
   return payload + "." + signature;
 }
 
+// id firme za koju prijavljeni trenutno radi (postavlja ga setupRoles)
 function readSession(req) {
+  return req.auth?.scope || null;
+}
+
+function readToken(req) {
   const rawCookie = req.headers.cookie || "";
   const entry = rawCookie.split(";").map(part => part.trim()).find(part => part.startsWith(SESSION_COOKIE + "="));
   if (!entry || !process.env.SESSION_SECRET) return null;
@@ -140,7 +148,7 @@ function readSession(req) {
   try {
     const payload = JSON.parse(Buffer.from(parts[0], "base64url").toString("utf8"));
     if (!payload.sub || payload.exp < Math.floor(Date.now() / 1000)) return null;
-    return payload.sub;
+    return payload;
   } catch {
     return null;
   }
@@ -163,6 +171,7 @@ function normalizeUsername(value) {
 }
 
 app.get("/api/health", (_req, res) => res.json({ status: "ok" }));
+setupRoles(app, { getDatabase, readToken, createSession, makeCookie, hashPassword, jsonError, normalizeUsername });
 
 app.post("/api/auth/register", async (req, res) => {
   try {
@@ -197,6 +206,10 @@ app.post("/api/auth/register", async (req, res) => {
       return jsonError(res, 409, row.username === username
         ? "Ovo korisničko ime je već zauzeto."
         : "Korisnik sa ovim PIB-om već postoji.");
+    }
+
+    if ((await database.execute({ sql: "SELECT 1 FROM workers WHERE username = ?", args: [username] })).rows.length) {
+      return jsonError(res, 409, "Ovo korisničko ime je već zauzeto.");
     }
 
     const { hash, salt } = await hashPassword(password);
@@ -239,9 +252,10 @@ app.post("/api/auth/login", async (req, res) => {
       sql: "SELECT id, owner_name, pib, username, password_hash, password_salt, company_name, settlement FROM users WHERE username = ? LIMIT 1",
       args: [username]
     });
-    if (!result.rows.length) return jsonError(res, 401, "Pogrešno korisničko ime ili lozinka.");
+    const worker = result.rows.length ? null : (await database.execute({ sql: "SELECT id, owner_id, username, password_hash, password_salt FROM workers WHERE username = ? AND active = 1", args: [username] })).rows[0];
+    if (!result.rows.length && !worker) return jsonError(res, 401, "Pogrešno korisničko ime ili lozinka.");
 
-    const user = result.rows[0];
+    const user = result.rows[0] || worker;
     const { hash } = await hashPassword(password, user.password_salt);
     const stored = Buffer.from(String(user.password_hash), "hex");
     const supplied = Buffer.from(hash, "hex");
@@ -249,7 +263,7 @@ app.post("/api/auth/login", async (req, res) => {
       return jsonError(res, 401, "Pogrešno korisničko ime ili lozinka.");
     }
 
-    res.setHeader("Set-Cookie", makeCookie(createSession(user.id)));
+    res.setHeader("Set-Cookie", makeCookie(worker ? createSession(worker.owner_id, { wid: worker.id }) : createSession(user.id)));
     return res.json({
       ok: true,
       user: {
@@ -269,33 +283,6 @@ app.post("/api/auth/login", async (req, res) => {
       return jsonError(res, 503, "Baza još nije povezana. Administrator treba da podesi Turso promenljive.");
     }
     return jsonError(res, 500, "Došlo je do greške pri prijavi. Pokušajte ponovo.");
-  }
-});
-
-app.get("/api/auth/me", async (req, res) => {
-  try {
-    requireConfiguration();
-    const userId = readSession(req);
-    if (!userId) return jsonError(res, 401, "Niste prijavljeni.");
-    const database = await getDatabase();
-    const result = await database.execute({
-      sql: "SELECT owner_name, pib, username, company_name, settlement FROM users WHERE id = ? LIMIT 1",
-      args: [userId]
-    });
-    if (!result.rows.length) return jsonError(res, 401, "Sesija više nije važeća.");
-    const user = result.rows[0];
-    return res.json({
-      user: {
-        ownerName: user.owner_name,
-        pib: user.pib,
-        username: user.username,
-        companyName: user.company_name,
-        settlement: user.settlement
-      }
-    });
-  } catch (error) {
-    console.error("Session error:", error.message);
-    return jsonError(res, 500, "Nije moguće proveriti sesiju.");
   }
 });
 
@@ -555,7 +542,16 @@ app.post("/api/fiskal/receipt", async (req, res) => {
       cashier: String(req.body.cashier || "").slice(0, 50) || undefined
     };
     const endpoint = (training ? "/api/racuni/obuka" : advance ? "/api/racuni/avans" : "/api/racuni") + (refund ? "/refundacija" : "");
-    const data = await fiskalApiFetch(endpoint, { method: "POST", body: JSON.stringify(payload) }, await userApiKey(readSession(req)));
+    const apiKey = await userApiKey(readSession(req));
+    const cards = await useCards(await getDatabase(), readSession(req), req.body, payments);
+    let data;
+    try {
+      data = await fiskalApiFetch(endpoint, { method: "POST", body: JSON.stringify(payload) }, apiKey);
+    } catch (error) {
+      await cards.undo();
+      throw error;
+    }
+    await cards.done();
     return res.json({ ok: true, mode: data.mode || "test", receipt: data });
   } catch (error) {
     if (error.message === "FISKALAPI_NOT_CONFIGURED") return jsonError(res, 503, "Unesite svoj FiskalAPI ključ u Podešavanja → Povezivanje sa PU.");
@@ -620,7 +616,7 @@ app.use("/api", (_req, res) => jsonError(res, 404, "API ruta nije pronađena."))
 app.use((req, res, next) => {
   let p;
   try { p = decodeURIComponent(req.path).toLowerCase(); } catch { return res.sendStatus(400); }
-  if (/^\/+(server\.js|package(-lock)?\.json|sql|readme\.md|node_modules)(\/|$)/.test(p)) return res.sendStatus(404);
+  if (/^\/+(server\.js|package(-lock)?\.json|sql|uloge\.js|readme\.md|node_modules)(\/|$)/.test(p)) return res.sendStatus(404);
   return next();
 });
 // Dok nalog ne poveže komunikaciju sa PU (API ključ), otvorena su samo podešavanja i profil.
