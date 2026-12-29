@@ -480,12 +480,18 @@ function fiscommTaxRows(data) {
 function fiscommTaxDebug(data) {
   const rows = fiscommTaxSource(data);
   const first = rows[0];
+  const categories = first?.taxCategories;
+  const firstCategory = Array.isArray(categories) ? categories[0] : categories && typeof categories === "object" ? Object.values(categories)[0] : null;
   return {
     responseType: Array.isArray(data) ? "array" : data === null ? "null" : typeof data,
     topLevelKeys: data && typeof data === "object" && !Array.isArray(data) ? Object.keys(data).slice(0, 30) : [],
     dataKeys: data?.data && typeof data.data === "object" && !Array.isArray(data.data) ? Object.keys(data.data).slice(0, 30) : [],
     rowCount: rows.length,
-    firstRowKeys: first && typeof first === "object" ? Object.keys(first).slice(0, 30) : []
+    firstRowKeys: first && typeof first === "object" ? Object.keys(first).slice(0, 30) : [],
+    taxCategoriesType: Array.isArray(categories) ? "array" : categories === null ? "null" : typeof categories,
+    taxCategoriesCount: Array.isArray(categories) ? categories.length : categories && typeof categories === "object" ? Object.keys(categories).length : 0,
+    firstCategoryKeys: firstCategory && typeof firstCategory === "object" ? Object.keys(firstCategory).slice(0, 30) : [],
+    firstCategorySample: firstCategory && typeof firstCategory === "object" ? Object.fromEntries(Object.entries(firstCategory).slice(0, 12)) : firstCategory ?? null
   };
 }
 
