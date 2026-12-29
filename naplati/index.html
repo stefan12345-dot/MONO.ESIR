@@ -73,7 +73,7 @@ $("book-receipt").onclick=async()=>{
  try{
    const response=await fetch("/api/fiskal/receipt",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({footer:JSON.parse(localStorage.getItem("mono_company_"+MONO.userKey())||"{}").footer||"",cart,payments,buyerId:$("buyer-id").value.trim(),cashier:(MONO.getUser()||{}).ownerName||"",training:cart.promet==="Obuka"})});
    const result=await response.json();
-   if(!response.ok||!result.ok)throw new Error(result.error||"Fiskalni servis nije prihvatio račun.");
+   if(!response.ok||!result.ok){const detail=result.details?("\nDetalji: "+JSON.stringify(result.details)): "";throw new Error((result.error||"Fiskalni servis nije prihvatio račun.")+detail);}
    const fiscal=result.receipt||{};
    const company=MONO.getUser()||{};
    const invoice={company,buyerId:$("buyer-id").value.trim(),number:fiscal.brojRacuna||"TEST-RAČUN",date:fiscal.sdcDateTime||new Date().toISOString(),cart,payments,subtotal:subtotal(),discount:discount(),due:cart.promet==="Avans"?sumPaid():due(),full:due(),note:$("note").value.trim(),fiscal,mode:result.mode||"test"};
