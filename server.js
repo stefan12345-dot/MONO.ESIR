@@ -457,14 +457,34 @@ function fiscommShopId(account) {
   return id || null;
 }
 
+function fiscommTaxSource(data) {
+  const candidates = [
+    data, data?.data, data?.taxRates, data?.rates, data?.labels, data?.items, data?.result,
+    data?.data?.taxRates, data?.data?.rates, data?.data?.labels, data?.data?.items, data?.data?.result,
+    data?.result?.data, data?.result?.taxRates
+  ];
+  return candidates.find(Array.isArray) || [];
+}
+
 function fiscommTaxRows(data) {
-  const candidates = [data, data?.data, data?.taxRates, data?.rates, data?.labels, data?.data?.taxRates, data?.data?.rates];
-  const rows = candidates.find(Array.isArray) || [];
+  const rows = fiscommTaxSource(data);
   return rows.map(row => ({
-    oznaka: String(row.label ?? row.oznaka ?? row.code ?? row.taxLabel ?? "").trim(),
-    stopa: row.rate ?? row.stopa ?? row.taxRate ?? row.percentage ?? null,
-    kategorija: String(row.categoryName ?? row.category ?? row.kategorija ?? "").trim()
+    oznaka: String(row?.label ?? row?.oznaka ?? row?.code ?? row?.taxLabel ?? row?.taxCode ?? row?.name ?? "").trim(),
+    stopa: row?.rate ?? row?.stopa ?? row?.taxRate ?? row?.percentage ?? row?.taxPercentage ?? null,
+    kategorija: String(row?.categoryName ?? row?.category ?? row?.kategorija ?? row?.categoryType ?? "").trim()
   })).filter(row => row.oznaka);
+}
+
+function fiscommTaxDebug(data) {
+  const rows = fiscommTaxSource(data);
+  const first = rows[0];
+  return {
+    responseType: Array.isArray(data) ? "array" : data === null ? "null" : typeof data,
+    topLevelKeys: data && typeof data === "object" && !Array.isArray(data) ? Object.keys(data).slice(0, 30) : [],
+    dataKeys: data?.data && typeof data.data === "object" && !Array.isArray(data.data) ? Object.keys(data.data).slice(0, 30) : [],
+    rowCount: rows.length,
+    firstRowKeys: first && typeof first === "object" ? Object.keys(first).slice(0, 30) : []
+  };
 }
 
 async function fiscommApiFetch(path, options = {}, key = "") {
@@ -519,7 +539,14 @@ app.get("/api/fiskal/status", async (req, res) => {
       const shopId = Number(row.shop_id || 0);
       if (!Number.isSafeInteger(shopId) || shopId <= 0) return jsonError(res, 503, "Nedostaje Fiscomm Shop ID u podešavanjima.");
       const rates = await fiscommApiFetch("/receipt/tax-rates?shopId=" + encodeURIComponent(shopId), {}, key);
-      return res.json({ provider: "fiscomm", mode: "Fiscomm", shopId, oznake: fiscommTaxRows(rates) });
+      const oznake = fiscommTaxRows(rates);
+      return res.json({
+        provider: "fiscomm",
+        mode: "Fiscomm",
+        shopId,
+        oznake,
+        taxRatesDebug: fiscommTaxDebug(rates)
+      });
     }
     return res.json({ ...(await fiskalApiFetch("/api/status", {}, key)), provider: "fiskalapi" });
   } catch (error) {
