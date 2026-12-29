@@ -76,7 +76,7 @@ $("book-receipt").onclick=async()=>{
    if(!response.ok||!result.ok)throw new Error(result.error||"Fiskalni servis nije prihvatio račun.");
    const fiscal=result.receipt||{};
    const company=MONO.getUser()||{};
-   const invoice={company,number:fiscal.brojRacuna||"TEST-RAČUN",date:fiscal.sdcDateTime||new Date().toISOString(),cart,payments,subtotal:subtotal(),discount:discount(),due:cart.promet==="Avans"?sumPaid():due(),full:due(),note:$("note").value.trim(),fiscal,mode:result.mode||"test"};
+   const invoice={company,buyerId:$("buyer-id").value.trim(),number:fiscal.brojRacuna||"TEST-RAČUN",date:fiscal.sdcDateTime||new Date().toISOString(),cart,payments,subtotal:subtotal(),discount:discount(),due:cart.promet==="Avans"?sumPaid():due(),full:due(),note:$("note").value.trim(),fiscal,mode:result.mode||"test"};
    const done=MONO.getCarts();delete done[cart.id];MONO.saveCarts(done);
    const old=JSON.parse(localStorage.getItem("mono_completed_"+MONO.userKey())||"[]");old.push(invoice);MONO.saveReceipts(old);
    button.textContent=result.mode==="test"?"Fiskalizovano u test režimu":(fiscal.invoicePdfUrl?"Fiskalizovano — originalni PDF dostupan":"Fiskalizovano");afterSale(invoice);
