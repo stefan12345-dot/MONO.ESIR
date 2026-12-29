@@ -27,10 +27,9 @@ async function send(body){const res=await fetch("/api/fiskal/receipt",{method:"P
 const record=(r,cart,f,due,payments)=>({...r,cart,fiscal:f,number:f.brojRacuna||"TEST",date:f.sdcDateTime||new Date().toISOString(),due,payments,refunded:false});
 $("rows").addEventListener("click",async ev=>{const b=ev.target.closest("[data-close]");if(!b)return;const i=Number(b.dataset.close);let all=load();const r=all[i],full=r.full||r.due,rest=Math.max(0,full-r.due);
 if(!confirm("Zatvoriti avans "+r.number+"? Za doplatu: "+MONO.money(rest)))return;b.disabled=true;
-try{if(!r.advanceRefund){const f=await send({keepCards:true,cart:{...r.cart,racun:"Refundacija"},payments:r.payments,referent:{number:r.fiscal.brojRacuna,date:r.fiscal.sdcDateTime}});r.advanceRefund={number:f.brojRacuna,date:f.sdcDateTime};all.push(record(r,{...r.cart,racun:"Refundacija"},f,r.due,[]));all[i]=r;MONO.saveReceipts(all);}
-const sale={...r.cart,promet:"Promet",racun:"Prodaja"},method=r.payments[0].method;
-const f=await send({cart:sale,payments:[{method,amount:full}],referent:r.advanceRefund,closing:{advance:r.due,number:r.fiscal.brojRacuna,date:r.fiscal.sdcDateTime}});
-all=load();all[i].refunded=true;all.push(record(r,sale,f,full,rest?[{method,amount:rest}]:[]));MONO.saveReceipts(all);render();}
+try{const sale={...r.cart,promet:"Promet",racun:"Prodaja"},method=r.payments[0].method;
+const f=await send({cart:sale,payments:[{method,amount:full}],buyerId:r.buyerId||r.fiscal.buyerId||"",referent:{number:r.fiscal.brojRacuna,date:r.fiscal.sdcDateTime},closing:{advance:r.due,number:r.fiscal.brojRacuna,date:r.fiscal.sdcDateTime}});
+all=load();all[i].refunded=true;if(f.advanceRefundReceipt)all.push(record(r,{...sale,racun:"Refundacija"},f.advanceRefundReceipt,r.due,r.payments));all.push(record(r,sale,f,full,rest?[{method,amount:rest}]:[]));MONO.saveReceipts(all);render();}
 catch(err){alert("Avans nije zatvoren: "+err.message+" Pokušajte ponovo.");render();}});
 render();
 })();
