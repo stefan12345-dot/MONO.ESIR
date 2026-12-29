@@ -459,7 +459,9 @@ function fiscommShopId(account) {
 
 function fiscommTaxSource(data) {
   const candidates = [
-    data, data?.data, data?.taxRates, data?.rates, data?.labels, data?.items, data?.result,
+    data, data?.currentTaxRates, data?.allTaxRates,
+    data?.data, data?.taxRates, data?.rates, data?.labels, data?.items, data?.result,
+    data?.data?.currentTaxRates, data?.data?.allTaxRates,
     data?.data?.taxRates, data?.data?.rates, data?.data?.labels, data?.data?.items, data?.data?.result,
     data?.result?.data, data?.result?.taxRates
   ];
