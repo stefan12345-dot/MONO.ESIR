@@ -134,9 +134,15 @@
     document.querySelectorAll("[data-nav]").forEach(a=>{if(a.dataset.nav===active)a.classList.add("active");});
     if(owner)document.querySelector(".nav-list").insertAdjacentHTML("beforeend",'<a href="/administracija/" class="locked-link'+(active==="administracija"?" active":"")+'">'+icon("users")+'<span>Administracija</span></a>');
     decorate();
-    let locked=false;
-    try{const r=await fetch("/api/pu/settings",{cache:"no-store"});if(r.ok)locked=!(await r.json()).apiKey;}catch(e){}
-    if(locked){
+    // Ova provera ne sme da blokira inicijalizaciju aplikacije i aktiviranje dugmadi.
+    // Ako baza trenutno ne odgovara, stranica se ipak pokreće, a API prikazuje konkretnu grešku.
+    let locked=false, puSettingsLoaded=false;
+    try{
+      const r=await fetch("/api/pu/settings",{credentials:"same-origin",cache:"no-store",signal:AbortSignal.timeout(5000)});
+      if(r.ok){const settings=await r.json();locked=!settings.apiKey;puSettingsLoaded=true;}
+      else console.warn("PU podešavanja nisu dostupna (HTTP "+r.status+").");
+    }catch(error){console.error("PU podešavanja:",error);}
+    if(locked && puSettingsLoaded){
       if(!["podesavanja","firma","administracija"].includes(active)){location.replace("/podesavanja/");return false;}
       document.body.classList.add("locked");
       document.querySelector(".nav-list").insertAdjacentHTML("beforeend",'<a href="/podesavanja/" class="locked-link'+(active==="podesavanja"?" active":"")+'">'+icon("gear")+'<span>Podešavanja</span></a>');
