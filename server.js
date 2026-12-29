@@ -67,11 +67,17 @@ CREATE TABLE IF NOT EXISTS receipt_settings (
 CREATE TABLE IF NOT EXISTS pu_settings (
   user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
   api_key_enc TEXT,
+  provider TEXT NOT NULL DEFAULT 'fiskalapi',
+  shop_id INTEGER,
   cert_name TEXT,
   cert_enc TEXT,
   updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 `);
+      for (const [column, definition] of [["provider", "TEXT NOT NULL DEFAULT 'fiskalapi'"], ["shop_id", "INTEGER"]]) {
+        try { await db.execute("ALTER TABLE pu_settings ADD COLUMN " + column + " " + definition); }
+        catch (error) { if (!/duplicate column/i.test(error.message || "")) throw error; }
+      }
       await db.execute(`
 CREATE TABLE IF NOT EXISTS products (
   user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -347,7 +353,7 @@ function decrypt(value) {
 
 async function puRow(userId) {
   const database = await getDatabase();
-  const result = await database.execute({ sql: "SELECT api_key_enc, cert_name FROM pu_settings WHERE user_id = ?", args: [userId] });
+  const result = await database.execute({ sql: "SELECT api_key_enc, provider, shop_id, cert_name FROM pu_settings WHERE user_id = ?", args: [userId] });
   return result.rows[0];
 }
 // Ključ korisnika ima prednost; ako ga nema, koristi se serverski.
@@ -383,19 +389,35 @@ function puRoute(handler) {
 app.get("/api/pu/settings", puRoute(async (_req, res, userId) => {
   const row = await puRow(userId);
   const key = row?.api_key_enc ? decrypt(row.api_key_enc) : "";
-  res.json({ apiKey: key ? "fapi_test_…" + key.slice(-4) : "", certName: row?.cert_name || "" });
+  const provider = row?.provider || "fiskalapi";
+  res.json({ provider, apiKey: key ? (provider === "fiscomm" ? "Fiscomm ••••" : "FiskalAPI ••••") + key.slice(-4) : "", certName: row?.cert_name || "" });
 }));
 
 app.put("/api/pu/api-key", puRoute(async (req, res, userId) => {
   const key = String(req.body?.apiKey || "").trim();
-  if (!/^fapi_test_[A-Za-z0-9_-]{4,200}$/.test(key)) return jsonError(res, 400, "Unesite test ključ koji počinje sa fapi_test_. Live ključevi su blokirani.");
+  const provider = String(req.body?.provider || "fiskalapi").toLowerCase();
+  if (!key || key.length < 12 || key.length > 500 || /[\\s\\r\\n]/.test(key)) return jsonError(res, 400, "API ključ nije ispravan.");
   try {
-    await fiskalApiFetch("/api/status", {}, key);
+    if (provider === "fiscomm") {
+      const verified = await fiscommApiFetch("/auth/verify-api-token", { method: "POST" }, key);
+      if (verified.isValid === false) throw new Error("Fiscomm nije potvrdio ovaj API ključ.");
+      const account = await fiscommApiFetch("/auth/api-key/me", {}, key);
+      const shopId = fiscommShopId(account);
+      let rates = [];
+      if (shopId) rates = await fiscommApiFetch("/receipt/tax-rates?shopId=" + encodeURIComponent(shopId), {}, key);
+      await savePu(userId, { api_key_enc: encrypt(key), provider, shop_id: shopId || null });
+      return res.json({ ok: true, provider, shopId: shopId || null, taxLabels: fiscommTaxRows(rates).length });
+    }
+    if (provider === "fiskalapi") {
+      if (!/^fapi_test_[A-Za-z0-9_-]{4,200}$/.test(key)) return jsonError(res, 400, "FiskalAPI trenutno prihvata test ključ fapi_test_.");
+      await fiskalApiFetch("/api/status", {}, key);
+      await savePu(userId, { api_key_enc: encrypt(key), provider, shop_id: null });
+      return res.json({ ok: true, provider });
+    }
+    return jsonError(res, 400, "Izaberite FiskalAPI ili Fiscomm.");
   } catch (error) {
-    return jsonError(res, 400, "Ključ nije sačuvan, provera nije prošla: " + error.message);
+    return jsonError(res, 400, "Ključ nije sačuvan: " + (error.message || "provera API ključa nije uspela"));
   }
-  await savePu(userId, { api_key_enc: encrypt(key) });
-  res.json({ ok: true });
 }));
 
 app.delete("/api/pu/api-key", puRoute(async (_req, res, userId) => {
@@ -425,6 +447,39 @@ app.delete("/api/pu/certificate", puRoute(async (_req, res, userId) => {
   res.json({ ok: true });
 }));
 
+function fiscommShopId(account) {
+  const values = [account?.shopId, account?.shop?.id, account?.shop?.shopId, account?.data?.shopId, account?.data?.shop?.id, account?.data?.shop?.shopId, account?.apiKey?.shopId, account?.data?.apiKey?.shopId];
+  const id = values.map(Number).find(value => Number.isInteger(value) && value > 0);
+  return id || null;
+}
+
+function fiscommTaxRows(data) {
+  const candidates = [data, data?.data, data?.taxRates, data?.rates, data?.labels, data?.data?.taxRates, data?.data?.rates];
+  const rows = candidates.find(Array.isArray) || [];
+  return rows.map(row => ({
+    oznaka: String(row.label ?? row.oznaka ?? row.code ?? row.taxLabel ?? "").trim(),
+    stopa: row.rate ?? row.stopa ?? row.taxRate ?? row.percentage ?? null,
+    kategorija: String(row.categoryName ?? row.category ?? row.kategorija ?? "").trim()
+  })).filter(row => row.oznaka);
+}
+
+async function fiscommApiFetch(path, options = {}, key = "") {
+  if (!key) throw new Error("Nije sačuvan Fiscomm API ključ.");
+  const response = await fetch("https://api.fiscomm.rs" + path, {
+    ...options,
+    headers: { Authorization: `Bearer ${key}`, ...(options.body ? { "Content-Type": "application/json" } : {}), ...(options.headers || {}) },
+    signal: AbortSignal.timeout(30000)
+  });
+  const raw = await response.text();
+  let data;
+  try { data = raw ? JSON.parse(raw) : {}; } catch { data = { message: raw.slice(0, 1200) }; }
+  if (!response.ok) {
+    const error = new Error(data.userMessage || data.message || data.error || `Fiscomm greška (HTTP ${response.status})`);
+    error.status = response.status; error.details = data; throw error;
+  }
+  return data;
+}
+
 async function fiskalApiFetch(path, options = {}, key = "") {
   if (!key) throw new Error("FISKALAPI_NOT_CONFIGURED");
   if (!key.startsWith("fapi_test_")) throw new Error("FISKALAPI_TEST_KEY_REQUIRED");
@@ -451,13 +506,20 @@ async function fiskalApiFetch(path, options = {}, key = "") {
 
 app.get("/api/fiskal/status", async (req, res) => {
   try {
-    if (!readSession(req)) return jsonError(res, 401, "Niste prijavljeni.");
-    const data = await fiskalApiFetch("/api/status", {}, await userApiKey(readSession(req)));
-    return res.json(data);
+    const userId = readSession(req);
+    if (!userId) return jsonError(res, 401, "Niste prijavljeni.");
+    const row = await puRow(userId);
+    const key = row?.api_key_enc ? decrypt(row.api_key_enc) : "";
+    if (!key) return jsonError(res, 503, "Unesite API ključ u Podešavanja → Povezivanje sa PU.");
+    if ((row.provider || "fiskalapi") === "fiscomm") {
+      const account = await fiscommApiFetch("/auth/api-key/me", {}, key);
+      const shopId = Number(row.shop_id || fiscommShopId(account) || 0) || null;
+      const rates = await fiscommApiFetch("/receipt/tax-rates" + (shopId ? "?shopId=" + encodeURIComponent(shopId) : ""), {}, key);
+      return res.json({ provider: "fiscomm", mode: account.isDemo || account.demo ? "test" : (account.mode || account.environment || "Fiscomm"), shopId, oznake: fiscommTaxRows(rates), account });
+    }
+    return res.json({ ...(await fiskalApiFetch("/api/status", {}, key)), provider: "fiskalapi" });
   } catch (error) {
-    if (error.message === "FISKALAPI_NOT_CONFIGURED") return jsonError(res, 503, "Unesite svoj FiskalAPI ključ u Podešavanja → Povezivanje sa PU.");
-    if (error.message === "FISKALAPI_TEST_KEY_REQUIRED") return jsonError(res, 503, "MONO.ESIR trenutno prihvata samo fapi_test_ ključ. Live ključevi su blokirani.");
-    return res.status(error.status || 502).json({ error: error.message || "FiskalAPI trenutno nije dostupan.", details: error.details || null });
+    return res.status(error.status || 502).json({ error: error.message || "Fiskalni servis trenutno nije dostupan.", details: error.details || null });
   }
 });
 
@@ -541,21 +603,80 @@ app.post("/api/fiskal/receipt", async (req, res) => {
       ].filter(Boolean).join("\n").slice(0, 500) || undefined,
       cashier: String(req.body.cashier || "").slice(0, 50) || undefined
     };
-    const endpoint = (training ? "/api/racuni/obuka" : advance ? "/api/racuni/avans" : "/api/racuni") + (refund ? "/refundacija" : "");
-    const apiKey = await userApiKey(readSession(req));
-    const cards = await useCards(await getDatabase(), readSession(req), req.body, payments);
+    const userId = readSession(req);
+    const row = await puRow(userId);
+    const provider = row?.provider || "fiskalapi";
+    const apiKey = row?.api_key_enc ? decrypt(row.api_key_enc) : "";
+    if (!apiKey) throw new Error("Unesite API ključ u Podešavanja → Povezivanje sa PU.");
+    const cards = await useCards(await getDatabase(), userId, req.body, payments);
     let data;
     try {
-      data = await fiskalApiFetch(endpoint, { method: "POST", body: JSON.stringify(payload) }, apiKey);
+      if (provider === "fiscomm") {
+        const invoiceType = training ? "training" : advance ? "advance" : "normal";
+        const transactionType = refund ? "refund" : "sale";
+        const buyerId = String(req.body?.buyerId || ref?.buyerId || "").trim();
+        if (refund && !buyerId) throw new Error("Fiscomm zahteva buyerId kupca za refundaciju. Unesite identifikaciju kupca u podacima refundacije.");
+        const fiscommItems = items.map((item, index) => ({
+          name: item.name,
+          gtin: String(cart.items[index]?.gtin || cart.items[index]?.code || ""),
+          quantity: item.quantity,
+          unitPrice: item.unitPrice,
+          totalAmount: item.totalAmount,
+          labels: item.labels
+        }));
+        const fiscommPayments = normalizedPayments.map(payment => ({
+          type: ({ Cash: "cash", Card: "card", Check: "check", MobileMoney: "mobile_money", Voucher: "voucher", Other: "other" })[payment.paymentType] || "other",
+          amount: payment.amount
+        }));
+        const fiscommPayload = {
+          orderNumber: transactionId,
+          items: fiscommItems,
+          payments: fiscommPayments,
+          metaFields: { monoCartId: String(cart.id || "") },
+          ...(buyerId ? { buyerId } : {}),
+          ...(refund || closing ? { referentDocumentNumber: String(ref.number), referentDocumentDt: String(ref.date) } : {}),
+          ...(String(req.body.cashier || "").trim() ? { cashier: String(req.body.cashier).slice(0, 50) } : {}),
+          settings: { skipOrderNumberValidation: false }
+        };
+        if (req.body.footer) fiscommPayload.metaFields.monoFooter = String(req.body.footer).slice(0, 120);
+        const responseData = await fiscommApiFetch(`/receipt/${invoiceType}/${transactionType}`, { method: "POST", body: JSON.stringify(fiscommPayload) }, apiKey);
+        const issued = responseData.receipt || responseData.data?.receipt || responseData;
+        const invoiceNumber = String(issued.invoiceNumber || "");
+        if (!invoiceNumber) throw new Error("Fiscomm nije vratio invoiceNumber. Proverite Fiscomm arhivu pre ponovnog pokušaja da ne biste izdali dupli račun.");
+        let archived = {};
+        try {
+          const archiveResponse = await fiscommApiFetch("/archive/receipts/" + encodeURIComponent(invoiceNumber), {}, apiKey);
+          archived = archiveResponse.receipt || archiveResponse.data || archiveResponse;
+        } catch (archiveError) {
+          console.warn("Fiscomm archive lookup:", archiveError.message);
+        }
+        const qrUrl = archived.qrCodeFileUrl || issued.qrCodeFileUrl || "";
+        const fiscal = {
+          ...issued, ...archived,
+          invoiceNumber, brojRacuna: invoiceNumber,
+          sdcDateTime: issued.sdcDateTime || archived.sdcDateTime || new Date().toISOString(),
+          qrCodeFileUrl: qrUrl,
+          qrKod: qrUrl,
+          invoicePdfUrl: issued.invoicePdfUrl || archived.invoicePdfUrl || "",
+          verificationUrl: issued.verificationUrl || archived.verificationUrl || "",
+          verifikacija: issued.verificationUrl || archived.verificationUrl || "",
+          zurnal: issued.journal || archived.journal || archived.additional?.journal || ""
+        };
+        data = { mode: training || row.shop_id === -1 ? "test" : (row.shop_id ? "live" : "Fiscomm"), receipt: fiscal };
+      } else {
+        const endpoint = (training ? "/api/racuni/obuka" : advance ? "/api/racuni/avans" : "/api/racuni") + (refund ? "/refundacija" : "");
+        const responseData = await fiskalApiFetch(endpoint, { method: "POST", body: JSON.stringify(payload) }, apiKey);
+        data = { mode: responseData.mode || "test", receipt: responseData };
+      }
     } catch (error) {
       await cards.undo();
       throw error;
     }
     await cards.done();
-    return res.json({ ok: true, mode: data.mode || "test", receipt: data });
+    return res.json({ ok: true, mode: data.mode || "test", receipt: data.receipt || data });
   } catch (error) {
-    if (error.message === "FISKALAPI_NOT_CONFIGURED") return jsonError(res, 503, "Unesite svoj FiskalAPI ključ u Podešavanja → Povezivanje sa PU.");
-    if (error.message === "FISKALAPI_TEST_KEY_REQUIRED") return jsonError(res, 503, "Potreban je test ključ koji počinje sa fapi_test_.");
+    if (error.message === "FISKALAPI_NOT_CONFIGURED") return jsonError(res, 503, "Unesite API ključ u Podešavanja → Povezivanje sa PU.");
+    if (error.message === "FISKALAPI_TEST_KEY_REQUIRED") return jsonError(res, 503, "Za FiskalAPI je podržan test ključ fapi_test_; za produkciju izaberite Fiscomm i unesite njegov produkcioni ključ.");
     if (error.status) return res.status(error.status).json({ error: error.message, details: error.details || null });
     return jsonError(res, 400, error.message || "Račun nije moguće poslati.");
   }
