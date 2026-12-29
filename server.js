@@ -407,11 +407,9 @@ app.put("/api/pu/api-key", puRoute(async (req, res, userId) => {
       if (!authenticated) throw new Error("Fiscomm nije potvrdio API ključ. Odgovor provere: " + JSON.stringify(verified).slice(0, 500));
       const shopId = Number(req.body?.shopId || verified?.authable?.shopId || 0);
       if (!Number.isSafeInteger(shopId) || shopId <= 0) return jsonError(res, 400, "Unesite Shop ID iz Fiscomm naloga.");
-      const rates = await fiscommApiFetch("/receipt/tax-rates?shopId=" + encodeURIComponent(shopId), {}, key);
-      const labels = fiscommTaxRows(rates);
-      if (!labels.length) throw new Error("Fiscomm nije vratio poreske oznake za ovaj Shop ID.");
+      // Token verification is authoritative. Do not reject a valid key because the separate tax-rates endpoint fails.
       await savePu(userId, { api_key_enc: encrypt(key), provider, shop_id: shopId });
-      return res.json({ ok: true, provider, shopId, taxLabels: labels.length });
+      return res.json({ ok: true, provider, shopId });
     }
     if (provider === "fiskalapi") {
       if (!/^fapi_test_[A-Za-z0-9_-]{4,200}$/.test(key)) return jsonError(res, 400, "FiskalAPI trenutno prihvata test ključ fapi_test_.");
