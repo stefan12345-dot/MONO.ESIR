@@ -34,7 +34,7 @@ const picked=()=>document.querySelector("[name=look]:checked")?.value||"obican";
 document.querySelectorAll(".look-card .fiscal-paper").forEach(p=>p.insertAdjacentHTML("beforeend",'<div class="receipt-signature">'+MONO.SIGNATURE+"</div>"));
 const draw=()=>{for(const [c,i] of [["top","look-header"],["bottom","look-footer"]])document.querySelectorAll(".look-card ."+c).forEach(d=>{d.textContent=$(i).value||(c==="top"?"NAZIV RADNJE":"Hvala na poseti!");});};
 document.querySelectorAll("[name=look],#look-header,#look-footer").forEach(x=>x.oninput=()=>{$("look-state").textContent="";draw();});
-const api=async(url,method="GET",body)=>{const r=await fetch(url,{method,cache:"no-store",headers:body?{"Content-Type":"application/json"}:{},body:body&&JSON.stringify(body)}),d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||"Greška "+r.status);return d;};
+const api=async(url,method="GET",body)=>{const r=await fetch(url,{method,cache:"no-store",credentials:"same-origin",signal:AbortSignal.timeout(8000),headers:body?{"Content-Type":"application/json"}:{},body:body&&JSON.stringify(body)}),d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||"Greška "+r.status);return d;};
 const test=async()=>{$("state").textContent="Proveravam…";try{const d=await api("/api/fiskal/status");$("state").textContent="Povezano"+(d.mode?" ("+d.mode+")":"");}catch(err){$("state").textContent="Nije povezano: "+err.message;}};
 const load2=async()=>{const d=await api("/api/pu/settings");$("pu-provider").value=d.provider||"fiscomm";$("pu-shop-id").value=d.shopId||"";$("provider-help").textContent=d.provider==="fiskalapi"?"FiskalAPI je ograničen na test ključ fapi_test_.":"Unesite Fiscomm API ključ i ID prodavnice (Shop ID) iz Fiscomm naloga.";$("key-saved").textContent=d.apiKey?"Sačuvan ključ: "+d.apiKey:"Nema sačuvanog ključa.";$("cert-saved").textContent=d.certName?"Sačuvan fajl: "+d.certName:"Nema sačuvanog fajla.";};
 const run=(button,state,action,done)=>$(button).onclick=async()=>{$(state).textContent="Radim…";try{await action();await load2();$(state).textContent=done;}catch(err){$(state).textContent=err.message;}};
@@ -46,7 +46,7 @@ run("cert-delete","cert-state",()=>api("/api/pu/certificate","DELETE"),"Uklonjen
 $("pu-test").onclick=test;
 try{const d=await api("/api/receipt-settings");(document.querySelector('[name=look][value="'+d.template+'"]')||document.querySelector("[name=look]")).checked=true;$("look-header").value=d.header;$("look-footer").value=d.footer;$("look-save").disabled=false;}catch(err){$("look-state").textContent=err.message;}
 draw();
-try{await load2();$("state").textContent=$("key-saved").textContent.startsWith("Sačuvan ključ:")?"Ključ je sačuvan — kliknite „Testiraj vezu” kada želite proveru.":"Nije povezano — unesite API ključ.";}
+$("state").textContent="Nije provereno — unesite API ključ ili kliknite „Testiraj vezu”.";try{await load2();if($("key-saved").textContent.startsWith("Sačuvan ključ:"))$("state").textContent="Ključ je sačuvan — kliknite „Testiraj vezu” kada želite proveru.";else $("state").textContent="Nije povezano — unesite API ključ.";}
 catch(err){$("key-state").textContent=err.message;$("state").textContent="Podešavanja nisu učitana: "+err.message;}
 })();
 </script></body></html>
