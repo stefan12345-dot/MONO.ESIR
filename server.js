@@ -469,12 +469,31 @@ function fiscommTaxSource(data) {
 }
 
 function fiscommTaxRows(data) {
-  const rows = fiscommTaxSource(data);
-  return rows.map(row => ({
-    oznaka: String(row?.label ?? row?.oznaka ?? row?.code ?? row?.taxLabel ?? row?.taxCode ?? row?.name ?? "").trim(),
-    stopa: row?.rate ?? row?.stopa ?? row?.taxRate ?? row?.percentage ?? row?.taxPercentage ?? null,
-    kategorija: String(row?.categoryName ?? row?.category ?? row?.kategorija ?? row?.categoryType ?? "").trim()
-  })).filter(row => row.oznaka);
+  const groups = fiscommTaxSource(data);
+  const flattened = [];
+
+  for (const group of groups) {
+    const categories = Array.isArray(group?.taxCategories) ? group.taxCategories : [];
+    for (const category of categories) {
+      const rates = Array.isArray(category?.taxRates) ? category.taxRates : [];
+      for (const rate of rates) {
+        const oznaka = String(rate?.label ?? rate?.oznaka ?? rate?.code ?? rate?.taxLabel ?? rate?.taxCode ?? "").trim();
+        if (!oznaka) continue;
+        flattened.push({
+          oznaka,
+          stopa: rate?.rate ?? rate?.stopa ?? rate?.taxRate ?? rate?.percentage ?? rate?.taxPercentage ?? null,
+          kategorija: String(category?.name ?? category?.categoryName ?? category?.category ?? category?.kategorija ?? "").trim()
+        });
+      }
+    }
+  }
+
+  const unique = new Map();
+  for (const row of flattened) {
+    const key = row.oznaka;
+    if (!unique.has(key)) unique.set(key, row);
+  }
+  return [...unique.values()];
 }
 
 function fiscommTaxDebug(data) {
