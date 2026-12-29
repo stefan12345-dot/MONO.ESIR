@@ -687,7 +687,7 @@ app.post("/api/fiskal/receipt", async (req, res) => {
           amount: payment.amount
         }));
         const fiscommPayload = {
-          orderNumber: transactionId, ...(buyerId ? { buyerId } : {}), items: fiscommItems, payments: fiscommPayments,
+          orderNumber: transactionId, buyerId, items: fiscommItems, payments: fiscommPayments,
           metaFields: { monoCartId: String(cart.id || "") },
           ...(closing ? { referentDocumentNumber: String(ref.number), referentDocumentDt: String(ref.date) } : {}),
           ...(String(req.body.cashier || "").trim() ? { cashier: String(req.body.cashier).slice(0, 50) } : {}),
