@@ -29,7 +29,7 @@
       const cut = key.indexOf(":"), kind = key.slice(0, cut), id = key.slice(cut + 1);
       const item = kind === "company" ? read(companyKey(), {}) : local[kind][0]().find(x => local[kind][1](x) === id);
       if (!mark.del && !item) continue;
-      const res = await fetch("/api/data/" + kind, { method: mark.del ? "DELETE" : "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, item }) });
+      const res = await fetch("/api/data/" + kind, { method: mark.del ? "DELETE" : "PUT", credentials: "same-origin", cache: "no-store", signal: AbortSignal.timeout(12000), headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, item }) });
       if (!res.ok) continue;
       const now = read(pendingKey(), {});
       if (now[key]?.t === mark.t) { delete now[key]; write(pendingKey(), now); }
@@ -45,9 +45,10 @@
       localStorage.setItem(flag, "1");
     }
     await flush();
-    const res = await fetch("/api/data", { cache: "no-store" });
-    if (!res.ok) return;
+    const res = await fetch("/api/data", { credentials: "same-origin", cache: "no-store", signal: AbortSignal.timeout(12000) });
+    if (!res.ok) throw new Error("Preuzimanje artikala nije uspelo (HTTP " + res.status + ").");
     const data = await res.json(), pending = read(pendingKey(), {});
+    if (!Array.isArray(data.products) || !Array.isArray(data.receipts)) throw new Error("Baza je vratila neispravan odgovor.");
     for (const [kind, key] of [["products", keys.products], ["receipts", keys.completed]]) {
       const [get, idOf] = local[kind], merged = new Map(data[kind].map(x => [idOf(x), x])), mine = new Map(get().map(x => [idOf(x), x]));
       for (const [name, mark] of Object.entries(pending)) {
@@ -141,10 +142,13 @@
       document.querySelector(".nav-list").insertAdjacentHTML("beforeend",'<a href="/podesavanja/" class="locked-link'+(active==="podesavanja"?" active":"")+'">'+icon("gear")+'<span>Podešavanja</span></a>');
     }
     // istovremeno, da stranica brže bude spremna
-    await Promise.all([
-      sync().catch(e=>console.error("Sinhronizacija:",e)),
-      fetch("/api/receipt-settings",{cache:"no-store"}).then(async r=>{if(r.ok)receiptSettings=await r.json();}).catch(()=>{})
-    ]);
+    // Ne blokiraj inicijalizaciju stranice čekanjem baze: ranije su sva dugmad ostajala bez događaja ako Turso kasni.
+    sync().then(()=>window.dispatchEvent(new CustomEvent("mono:data-synced"))).catch(e=>{
+      console.error("Sinhronizacija:",e);
+      window.dispatchEvent(new CustomEvent("mono:sync-error",{detail:{message:e.message}}));
+    });
+    fetch("/api/receipt-settings",{credentials:"same-origin",cache:"no-store",signal:AbortSignal.timeout(12000)})
+      .then(async r=>{if(r.ok)receiptSettings=await r.json();}).catch(e=>console.warn("Podešavanja računa:",e));
     return true;
   }
   function showAvatar(src){const el=$("avatar");if(src){el.innerHTML="";const img=document.createElement("img");img.src=src;img.alt="Profilna slika";el.appendChild(img);}else{el.textContent=(document.getElementById("header-name").textContent||"?").split(/\s+/).slice(0,2).map(x=>x[0]).join("").toUpperCase();}}
