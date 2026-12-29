@@ -154,67 +154,42 @@
   // Obavezan tekst: uvek poslednji na računu, nezavisno od podešavanja korisnika.
   const SIGNATURE="=== Ovaj račun je izdat iz Mono ESIR ===";
   function showReceipt(box,invoice){
-    const f=invoice.fiscal||{},journal=String(f.zurnal||"").trim();
-    const qr=typeof f.qrKod==="string"&&f.qrKod?(f.qrKod.startsWith("data:")?f.qrKod:"data:image/gif;base64,"+f.qrKod):"";
+    const f=invoice.fiscal||{},journal=String(f.zurnal||f.journal||f.additional?.journal||"").trim();
+    const qrValue=f.qrKod||f.qrCodeFileUrl||f.qrCodeUrl||"";
+    const qr=typeof qrValue==="string"?(qrValue.startsWith("data:image/")||/^https:\/\//i.test(qrValue)?qrValue:(qrValue?"data:image/png;base64,"+qrValue:"")):"";
+    const pdf=String(f.invoicePdfUrl||"").trim(),verify=String(f.verificationUrl||f.verifikacija||"").trim();
     const note=String(invoice.note||"").trim(),noteText=note?"Napomena:\n"+note:"";
     box.classList.add("receipt");box.style.display="block";box.hidden=false;
-    if(!journal){box.textContent="FiskalAPI nije poslao žurnal za ovaj račun.";return;}
+    if(!journal&&!qr&&!pdf){box.textContent="Fiscomm/FiskalAPI nije vratio žurnal, QR kod ni PDF dokument.";return;}
     const look=receiptSettings,extra=(t,c)=>t?'<div class="receipt-extra '+c+'">'+escapeHtml(t)+'</div>':'';
-    const lines=journal.split(/\r?\n/),cols=Math.max(32,...lines.map(l=>l.length));
-    box.innerHTML='<div class="fiscal-paper tpl-'+escapeHtml(look.template)+'" style="--cols:'+cols+'">'+extra(look.header,"top")+'<pre class="fiscal-original-journal">'+escapeHtml(journal)+'</pre>'+(qr?'<div class="fiscal-original-qr"><img alt="QR kod" src="'+escapeHtml(qr)+'"></div>':'')+extra(noteText,"note")+extra(look.footer,"bottom")+'<div class="receipt-signature">'+SIGNATURE+'</div></div><div class="receipt-actions no-print"><button class="btn btn-primary" data-a="print">Štampaj</button><button class="btn btn-outline-secondary" data-a="png">Sačuvaj sliku</button><button class="btn btn-outline-secondary" data-a="pdf">Sačuvaj PDF</button></div>';
-    const name="racun-"+String(invoice.number||"test").replace(/[^\w-]/g,"_");
+    const lines=journal?journal.split(/\r?\n/):[];
+    const cols=Math.max(32,...lines.map(l=>l.length));
+    box.innerHTML='<div class="fiscal-paper tpl-'+escapeHtml(look.template)+'" style="--cols:'+cols+'">'+extra(look.header,"top")+(journal?'<pre class="fiscal-original-journal">'+escapeHtml(journal)+'</pre>':'<p class="text-secondary">Originalni tekstualni žurnal nije dostupan. Koristite zvanični PDF dokument ispod.</p>')+(qr?'<div class="fiscal-original-qr"><img alt="QR kod fiskalnog računa" src="'+escapeHtml(qr)+'"></div>':'')+(verify?'<p class="text-center"><a href="'+escapeHtml(verify)+'" target="_blank" rel="noopener">Provera računa na portalu Poreske uprave</a></p>':'')+(pdf?'<p class="text-center"><a href="'+escapeHtml(pdf)+'" target="_blank" rel="noopener">Otvori originalni PDF fiskalnog računa</a></p>':'')+extra(noteText,"note")+extra(look.footer,"bottom")+'<div class="receipt-signature">'+SIGNATURE+'</div></div><div class="receipt-actions no-print"><button class="btn btn-primary" data-a="print">Štampaj</button><button class="btn btn-outline-secondary" data-a="pdf-open" '+(pdf?'':'disabled')+'>Originalni PDF</button><button class="btn btn-outline-secondary" data-a="png">Sačuvaj sliku</button><button class="btn btn-outline-secondary" data-a="pdf">Sačuvaj PDF</button></div>';
+    const name="racun-"+String(invoice.number||"fiskalni").replace(/[^\w-]/g,"_");
     async function canvas(){
       const tpl=receiptSettings.template,small=tpl==="kompaktan",size=small?15:18,step=small?19:24,pad=32,S=2;
       const c=document.createElement("canvas"),x=c.getContext("2d"),font=(weight)=>weight+" "+size+'px "Courier New",monospace';
       x.font=font(400);const w=Math.ceil(Math.max(420,...lines.map(l=>x.measureText(l).width)))+pad*2;
-      let img=null;if(qr){img=new Image();img.src=qr;await img.decode();}
+      let img=null;if(qr){img=new Image();if(/^https:\/\//i.test(qr))img.crossOrigin="anonymous";img.src=qr;await img.decode();}
       x.font=font(700);const max=Math.max(1,Math.floor((w-pad*2)/x.measureText("0").width));
-      // prelama po rečima; predugačke reči se seku
       const wrap=t=>t?t.split("\n").flatMap(p=>{const out=[];let row="";for(let word of p.split(" ")){if(row&&(row+" "+word).length>max){out.push(row);row="";}while(word.length>max){out.push(word.slice(0,max));word=word.slice(max);}row=row?row+" "+word:word;}out.push(row);return out;}):[];
       const blocks=[];const add=(rows,align,weight=400)=>{if(rows.length)blocks.push({rows,align,weight});};
-      add(wrap(receiptSettings.header),"center",700);add(lines,"journal");
+      add(wrap(look.header),"center",700);add(lines,"journal");
       if(img)blocks.push({img:true});
-      add(wrap(noteText),"left");add(wrap(receiptSettings.footer),"center");add(wrap(SIGNATURE),"center",700);
+      add(wrap(noteText),"left");add(wrap(look.footer),"center");add(wrap(SIGNATURE),"center",700);
       const height=b=>b.img?300:b.rows.length*step+16;
-      const total=blocks.reduce((s,b)=>s+height(b),pad*2);
-      c.width=w*S;c.height=total*S;x.scale(S,S);
-      x.fillStyle="#fff";x.fillRect(0,0,w,total);x.fillStyle="#000";x.textBaseline="top";
-      const jw=(x.font=font(400),Math.max(...lines.map(l=>x.measureText(l).width)));
+      const total=blocks.reduce((sum,b)=>sum+height(b),pad*2);
+      c.width=w*S;c.height=total*S;x.scale(S,S);x.fillStyle="#fff";x.fillRect(0,0,w,total);x.fillStyle="#000";x.textBaseline="top";
+      const jw=(x.font=font(400),Math.max(0,...lines.map(l=>x.measureText(l).width)));
       let y=pad;
-      for(const b of blocks){
-        if(b.img){x.imageSmoothingEnabled=false;x.drawImage(img,(w-280)/2,y+8,280,280);}
-        else{x.font=font(b.weight);x.textAlign=b.align==="center"?"center":"left";
-          const left=b.align==="center"?w/2:b.align==="journal"?(w-jw)/2:pad;
-          b.rows.forEach((l,i)=>x.fillText(l,left,y+8+i*step));}
-        y+=height(b);
-      }
-      x.strokeStyle="#000";
-      if(tpl==="linije"){x.setLineDash([10,6]);x.lineWidth=3;x.strokeRect(10,10,w-20,total-20);x.setLineDash([]);}
-      if(tpl==="istaknut"){x.lineWidth=5;x.strokeRect(6,6,w-12,total-12);x.lineWidth=2;x.strokeRect(15,15,w-30,total-30);}
-      return c;
+      for(const b of blocks){if(b.img){x.imageSmoothingEnabled=false;x.drawImage(img,(w-280)/2,y+8,280,280);}else{x.font=font(b.weight);x.textAlign=b.align==="center"?"center":"left";const left=b.align==="center"?w/2:b.align==="journal"?(w-jw)/2:pad;b.rows.forEach((line,index)=>x.fillText(line,left,y+8+index*step));}y+=height(b);}
+      x.strokeStyle="#000";if(tpl==="linije"){x.setLineDash([10,6]);x.lineWidth=3;x.strokeRect(10,10,w-20,total-20);x.setLineDash([]);}if(tpl==="istaknut"){x.lineWidth=5;x.strokeRect(6,6,w-12,total-12);x.lineWidth=2;x.strokeRect(15,15,w-30,total-30);}return c;
     }
     box.querySelector('[data-a="print"]').onclick=()=>window.print();
-    box.querySelector('[data-a="png"]').onclick=async()=>{const a=document.createElement("a");a.href=(await canvas()).toDataURL("image/png");a.download=name+".png";a.click();};
-    box.querySelector('[data-a="pdf"]').onclick=async()=>{
-      if(!window.jspdf)return alert("PDF biblioteka nije učitana. Proverite internet vezu.");
-      const c=await canvas(),h=80*c.height/c.width,pdf=new window.jspdf.jsPDF({unit:"mm",format:[80,h],orientation:h>=80?"p":"l"});
-      pdf.addImage(c.toDataURL("image/png"),"PNG",0,0,80,h);pdf.save(name+".pdf");
-    };
+    box.querySelector('[data-a="pdf-open"]').onclick=()=>{if(pdf)window.open(pdf,"_blank","noopener");};
+    box.querySelector('[data-a="png"]').onclick=async()=>{try{const a=document.createElement("a");a.href=(await canvas()).toDataURL("image/png");a.download=name+".png";a.click();}catch(error){alert("Slika nije sačuvana. Ako QR slika dolazi sa drugog domena, otvorite originalni PDF fiskalnog računa.");}};
+    box.querySelector('[data-a="pdf"]').onclick=async()=>{if(!window.jspdf)return alert("PDF biblioteka nije učitana. Proverite internet vezu.");try{const c=await canvas(),h=80*c.height/c.width,pdfDoc=new window.jspdf.jsPDF({unit:"mm",format:[80,h],orientation:h>=80?"p":"l"});pdfDoc.addImage(c.toDataURL("image/png"),"PNG",0,0,80,h);pdfDoc.save(name+".pdf");}catch(error){alert("PDF kopija nije sačuvana. Otvorite originalni PDF fiskalnog računa.");}};
   }
-  const nav={"/pocetna/":"house","/kasa/":"cash-register","/artikli/":"box-open","/izdati-racuni/":"receipt","/izvestaji/":"chart-column","/podesavanja/":"gear","/firma/":"building"};
-  const icon=n=>'<i class="fa-solid fa-'+n+' fa-fw" aria-hidden="true"></i>';
-  // Meni se sređuje odmah, pre odgovora servera, da ne "skače".
-  function setupMenu(){
-    if(!document.querySelector(".app-header"))return;
-    document.querySelectorAll(".nav-list a").forEach(a=>{const n=nav[a.getAttribute("href")];if(!n)return;const text=a.textContent.trim();a.innerHTML=icon(n)+"<span>"+text+"</span>";a.title=text;});
-    const toggle=document.createElement("button");toggle.type="button";toggle.className="collapse-btn";toggle.setAttribute("aria-label","Suzi ili proširi meni");toggle.innerHTML=icon("bars");
-    document.querySelector(".app-header").prepend(toggle);
-    const set=v=>document.body.classList.toggle("mini",v);
-    set(localStorage.getItem("mono_menu_mini")==="1");
-    toggle.onclick=()=>{const v=!document.body.classList.contains("mini");document.body.classList.add("menu-anim");set(v);localStorage.setItem("mono_menu_mini",v?"1":"0");};
-    $("menu-toggle").innerHTML=icon("bars");
-  }
-  setupMenu();
   function openReceipt(invoice,opts={}){
     const d=document.createElement("dialog");d.className="mono-modal receipt-modal";
     const refund=invoice.cart?.racun==="Refundacija",kind=(invoice.cart?.promet||"Promet")+" - "+(invoice.cart?.racun||"Prodaja");
