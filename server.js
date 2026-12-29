@@ -614,9 +614,7 @@ app.post("/api/fiskal/receipt", async (req, res) => {
     try {
       if (provider === "fiscomm") {
         const invoiceType = training ? "training" : advance ? "advance" : "normal";
-        if (refund) throw new Error("Refundacija preko Fiscomm-a još nije implementirana u ovom toku. Nemojte pokušavati ponovo dok se ne poveže Fiscomm advance/refund workflow.");
-        if (closing) throw new Error("Zatvaranje avansa preko Fiscomm-a još nije povezano. Obična prodaja je podržana.");
-        const transactionType = "sale";
+        if (refund) throw new Error("Samostalna refundacija preko Fiscomm-a još nije povezana. Zatvaranje avansa je podržano posebnim Fiscomm postupkom.");
         const buyerId = String(req.body?.buyerId || "").trim();
         if (!buyerId) throw new Error("Fiscomm zahteva identifikaciju kupca (buyerId). Unesite je u polje „Identifikacija kupca“ pre izdavanja.");
         const fiscommItems = items.map((item, index) => ({
@@ -628,44 +626,55 @@ app.post("/api/fiskal/receipt", async (req, res) => {
           labels: item.labels
         }));
         const fiscommPayments = normalizedPayments.map(payment => ({
-          type: ({ Cash: "cash", Card: "card", Check: "check", MobileMoney: "mobile_money", Voucher: "voucher", Other: "other" })[payment.paymentType] || "other",
+          type: ({ Cash: "Cash", Card: "Card", Check: "Check", MobileMoney: "MobileMoney", Voucher: "Voucher", Other: "Other" })[payment.paymentType] || "Other",
           amount: payment.amount
         }));
         const fiscommPayload = {
-          orderNumber: transactionId,
-          items: fiscommItems,
-          payments: fiscommPayments,
+          orderNumber: transactionId, buyerId, items: fiscommItems, payments: fiscommPayments,
           metaFields: { monoCartId: String(cart.id || "") },
-          buyerId,
-          ...(refund || closing ? { referentDocumentNumber: String(ref.number), referentDocumentDt: String(ref.date) } : {}),
+          ...(closing ? { referentDocumentNumber: String(ref.number), referentDocumentDt: String(ref.date) } : {}),
           ...(String(req.body.cashier || "").trim() ? { cashier: String(req.body.cashier).slice(0, 50) } : {}),
           settings: { skipOrderNumberValidation: false }
         };
         if (req.body.footer) fiscommPayload.metaFields.monoFooter = String(req.body.footer).slice(0, 120);
-        const responseData = await fiscommApiFetch(`/receipt/${invoiceType}/${transactionType}`, { method: "POST", body: JSON.stringify(fiscommPayload) }, apiKey);
-        const issued = responseData.receipt || responseData.data?.receipt || responseData;
-        const invoiceNumber = String(issued.invoiceNumber || "");
-        if (!invoiceNumber) throw new Error("Fiscomm nije vratio invoiceNumber. Proverite Fiscomm arhivu pre ponovnog pokušaja da ne biste izdali dupli račun.");
-        let archived = {};
-        try {
-          const archiveResponse = await fiscommApiFetch("/archive/receipts/" + encodeURIComponent(invoiceNumber), {}, apiKey);
-          archived = archiveResponse.receipt || archiveResponse.data || archiveResponse;
-        } catch (archiveError) {
-          console.warn("Fiscomm archive lookup:", archiveError.message);
-        }
-        const qrUrl = archived.qrCodeFileUrl || issued.qrCodeFileUrl || "";
-        const fiscal = {
-          ...issued, ...archived,
-          invoiceNumber, brojRacuna: invoiceNumber,
-          sdcDateTime: issued.sdcDateTime || archived.sdcDateTime || new Date().toISOString(),
-          qrCodeFileUrl: qrUrl,
-          qrKod: qrUrl,
-          invoicePdfUrl: issued.invoicePdfUrl || archived.invoicePdfUrl || "",
-          verificationUrl: issued.verificationUrl || archived.verificationUrl || "",
-          verifikacija: issued.verificationUrl || archived.verificationUrl || "",
-          zurnal: issued.journal || archived.journal || archived.additional?.journal || ""
+        const responseData = closing
+          ? await fiscommApiFetch("/receipt/advance/finalize", { method: "POST", body: JSON.stringify(fiscommPayload) }, apiKey)
+          : await fiscommApiFetch(`/receipt/${invoiceType}/sale`, { method: "POST", body: JSON.stringify(fiscommPayload) }, apiKey);
+        const issued = closing
+          ? (responseData.finalReceipt || responseData.data?.finalReceipt)
+          : (responseData.receipt || responseData.data?.receipt || responseData);
+        const advanceRefund = closing ? (responseData.refundReceipt || responseData.data?.refundReceipt || null) : null;
+        if (!issued?.invoiceNumber) throw new Error("Fiscomm nije vratio invoiceNumber. Proverite Fiscomm arhivu pre ponovnog pokušaja da ne biste izdali dupli račun.");
+        const readArchive = async receipt => {
+          if (!receipt?.invoiceNumber) return {};
+          try {
+            const archiveResponse = await fiscommApiFetch("/archive/receipts/" + encodeURIComponent(receipt.invoiceNumber), {}, apiKey);
+            return archiveResponse.receipt || archiveResponse.data || archiveResponse;
+          } catch (archiveError) {
+            console.warn("Fiscomm archive lookup:", archiveError.message);
+            return {};
+          }
         };
-        data = { mode: training || row.shop_id === -1 ? "test" : (row.shop_id ? "live" : "Fiscomm"), receipt: fiscal };
+        const archived = await readArchive(issued);
+        const archivedRefund = await readArchive(advanceRefund);
+        const makeFiscal = (source, archive) => {
+          if (!source) return null;
+          const qrUrl = archive.qrCodeFileUrl || source.qrCodeFileUrl || "";
+          return {
+            ...source, ...archive,
+            invoiceNumber: source.invoiceNumber,
+            brojRacuna: source.invoiceNumber,
+            sdcDateTime: source.sdcDateTime || archive.sdcDateTime || new Date().toISOString(),
+            qrCodeFileUrl: qrUrl, qrKod: qrUrl,
+            invoicePdfUrl: source.invoicePdfUrl || archive.invoicePdfUrl || "",
+            verificationUrl: source.verificationUrl || archive.verificationUrl || "",
+            verifikacija: source.verificationUrl || archive.verificationUrl || "",
+            zurnal: source.journal || archive.journal || archive.additional?.journal || ""
+          };
+        };
+        const fiscal = makeFiscal(issued, archived);
+        if (advanceRefund) fiscal.advanceRefundReceipt = makeFiscal(advanceRefund, archivedRefund);
+        data = { mode: training ? "test" : "Fiscomm", receipt: fiscal };
       } else {
         const endpoint = (training ? "/api/racuni/obuka" : advance ? "/api/racuni/avans" : "/api/racuni") + (refund ? "/refundacija" : "");
         const responseData = await fiskalApiFetch(endpoint, { method: "POST", body: JSON.stringify(payload) }, apiKey);
