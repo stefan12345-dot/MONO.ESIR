@@ -100,7 +100,7 @@
  $("apply-qty").onclick=()=>{if(selected===null)return alert("Prvo izaberite stavku u računu.");const n=Number(qty.value.replace(",","."));if(!Number.isFinite(n)||n<=0)return alert("Unesite količinu veću od nule.");cart.items[selected].qty=n;render();};
  $("clear-cart").onclick=()=>{if(cart.items.length&&!confirm("Isprazniti ceo račun?"))return;cart.items=[];selected=null;render();};
  $("go-pay").onclick=goPay;
- products=MONO.getProducts();renderProducts();render();
+ products=MONO.getProducts();renderProducts();render();window.addEventListener("mono:data-synced",()=>{products=MONO.getProducts();renderProducts();render();});
 })();
 </script>
 </body></html>
