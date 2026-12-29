@@ -400,8 +400,12 @@ app.put("/api/pu/api-key", puRoute(async (req, res, userId) => {
   try {
     if (provider === "fiscomm") {
       const verified = await fiscommApiFetch("/auth/verify-api-token", { method: "POST" }, key);
-      if (verified?.isValid !== true) throw new Error("Fiscomm je odgovorio, ali nije vratio isValid=true. Odgovor provere: " + JSON.stringify(verified).slice(0, 500));
-      const shopId = Number(req.body?.shopId || 0);
+      // Fiscomm V1 returns the authenticated account object, not { isValid: true }.
+      const authenticated = verified?.isValid === true ||
+        (verified?.type === "api" && Number.isSafeInteger(Number(verified?.authable?.shopId)) &&
+         Number(verified.authable.shopId) > 0 && Number.isSafeInteger(Number(verified?.apiKey?.id)));
+      if (!authenticated) throw new Error("Fiscomm nije potvrdio API ključ. Odgovor provere: " + JSON.stringify(verified).slice(0, 500));
+      const shopId = Number(req.body?.shopId || verified?.authable?.shopId || 0);
       if (!Number.isSafeInteger(shopId) || shopId <= 0) return jsonError(res, 400, "Unesite Shop ID iz Fiscomm naloga.");
       const rates = await fiscommApiFetch("/receipt/tax-rates?shopId=" + encodeURIComponent(shopId), {}, key);
       const labels = fiscommTaxRows(rates);
