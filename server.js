@@ -400,7 +400,7 @@ app.put("/api/pu/api-key", puRoute(async (req, res, userId) => {
   try {
     if (provider === "fiscomm") {
       const verified = await fiscommApiFetch("/auth/verify-api-token", { method: "POST" }, key);
-      if (verified.isValid !== true) throw new Error("Fiscomm nije potvrdio API ključ.");
+      if (verified?.isValid !== true) throw new Error("Fiscomm je odgovorio, ali nije vratio isValid=true. Odgovor provere: " + JSON.stringify(verified).slice(0, 500));
       const shopId = Number(req.body?.shopId || 0);
       if (!Number.isSafeInteger(shopId) || shopId <= 0) return jsonError(res, 400, "Unesite Shop ID iz Fiscomm naloga.");
       const rates = await fiscommApiFetch("/receipt/tax-rates?shopId=" + encodeURIComponent(shopId), {}, key);
@@ -468,7 +468,7 @@ async function fiscommApiFetch(path, options = {}, key = "") {
   if (!key) throw new Error("Nije sačuvan Fiscomm API ključ.");
   const response = await fetch("https://api.fiscomm.rs" + path, {
     ...options,
-    headers: { Authorization: `Bearer ${key}`, ...(options.body ? { "Content-Type": "application/json" } : {}), ...(options.headers || {}) },
+    headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json", Accept: "application/json", ...(options.headers || {}) },
     signal: AbortSignal.timeout(30000)
   });
   const raw = await response.text();
