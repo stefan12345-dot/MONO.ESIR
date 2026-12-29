@@ -396,7 +396,7 @@ app.get("/api/pu/settings", puRoute(async (_req, res, userId) => {
 app.put("/api/pu/api-key", puRoute(async (req, res, userId) => {
   const key = String(req.body?.apiKey || "").trim();
   const provider = String(req.body?.provider || "fiskalapi").toLowerCase();
-  if (!key || key.length < 12 || key.length > 500 || /[\\s\\r\\n]/.test(key)) return jsonError(res, 400, "API ključ nije ispravan.");
+  if (!key || key.length < 12 || key.length > 500 || /\s/.test(key)) return jsonError(res, 400, "API ključ nije ispravan.");
   try {
     if (provider === "fiscomm") {
       const verified = await fiscommApiFetch("/auth/verify-api-token", { method: "POST" }, key);
@@ -618,9 +618,10 @@ app.post("/api/fiskal/receipt", async (req, res) => {
         if (closing) throw new Error("Zatvaranje avansa preko Fiscomm-a još nije povezano. Obična prodaja je podržana.");
         const transactionType = "sale";
         const buyerId = String(req.body?.buyerId || "").trim();
+        if (!buyerId) throw new Error("Fiscomm zahteva identifikaciju kupca (buyerId). Unesite je u polje „Identifikacija kupca“ pre izdavanja.");
         const fiscommItems = items.map((item, index) => ({
           name: item.name,
-          gtin: String(cart.items[index]?.gtin || cart.items[index]?.code || ""),
+          ...(String(cart.items[index]?.gtin || cart.items[index]?.code || "").trim() ? { gtin: String(cart.items[index]?.gtin || cart.items[index]?.code || "").trim() } : {}),
           quantity: item.quantity,
           unitPrice: item.unitPrice,
           totalAmount: item.totalAmount,
