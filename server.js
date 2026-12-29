@@ -618,8 +618,8 @@ app.post("/api/fiskal/receipt", async (req, res) => {
       if (provider === "fiscomm") {
         const invoiceType = training ? "training" : advance ? "advance" : "normal";
         if (refund) throw new Error("Samostalna refundacija preko Fiscomm-a još nije povezana. Zatvaranje avansa je podržano posebnim Fiscomm postupkom.");
+        // Fiscomm buyerId is optional for ordinary consumers; send it only when supplied for an identified buyer.
         const buyerId = String(req.body?.buyerId || "").trim();
-        if (!buyerId) throw new Error("Fiscomm zahteva identifikaciju kupca (buyerId). Unesite je u polje „Identifikacija kupca“ pre izdavanja.");
         const fiscommItems = items.map((item, index) => ({
           name: item.name,
           ...(String(cart.items[index]?.gtin || cart.items[index]?.code || "").trim() ? { gtin: String(cart.items[index]?.gtin || cart.items[index]?.code || "").trim() } : {}),
@@ -633,7 +633,7 @@ app.post("/api/fiskal/receipt", async (req, res) => {
           amount: payment.amount
         }));
         const fiscommPayload = {
-          orderNumber: transactionId, buyerId, items: fiscommItems, payments: fiscommPayments,
+          orderNumber: transactionId, ...(buyerId ? { buyerId } : {}), items: fiscommItems, payments: fiscommPayments,
           metaFields: { monoCartId: String(cart.id || "") },
           ...(closing ? { referentDocumentNumber: String(ref.number), referentDocumentDt: String(ref.date) } : {}),
           ...(String(req.body.cashier || "").trim() ? { cashier: String(req.body.cashier).slice(0, 50) } : {}),
