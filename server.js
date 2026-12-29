@@ -397,6 +397,7 @@ app.put("/api/pu/api-key", puRoute(async (req, res, userId) => {
   const key = String(req.body?.apiKey || "").trim();
   const provider = String(req.body?.provider || "fiskalapi").toLowerCase();
   if (!key || key.length > 2000) return jsonError(res, 400, "Unesite API ključ (najviše 2000 karaktera).");
+  if (provider === "fiscomm" && !/^[\\x21-\\x7E]+$/.test(key)) return jsonError(res, 400, "API ključ sadrži nedozvoljen znak. Kopirajte ključ ponovo direktno iz Fiscomm naloga, bez navodnika, razmaka ili dodatnog teksta.");
   try {
     if (provider === "fiscomm") {
       const verified = await fiscommApiFetch("/auth/verify-api-token", { method: "POST" }, key);
