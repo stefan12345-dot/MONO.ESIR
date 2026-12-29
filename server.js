@@ -396,7 +396,7 @@ app.get("/api/pu/settings", puRoute(async (_req, res, userId) => {
 app.put("/api/pu/api-key", puRoute(async (req, res, userId) => {
   const key = String(req.body?.apiKey || "").trim();
   const provider = String(req.body?.provider || "fiskalapi").toLowerCase();
-  if (!key || key.length < 12 || key.length > 500 || /\s/.test(key)) return jsonError(res, 400, "API ključ nije ispravan.");
+  if (!key || key.length > 2000) return jsonError(res, 400, "Unesite API ključ (najviše 2000 karaktera).");
   try {
     if (provider === "fiscomm") {
       const verified = await fiscommApiFetch("/auth/verify-api-token", { method: "POST" }, key);
