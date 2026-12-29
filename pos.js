@@ -1,5 +1,17 @@
 (() => {
   const $ = (id) => document.getElementById(id);
+  // Font Awesome ikone koriste se kroz celu aplikaciju; moraju biti definisane pre init/decorate.
+  const icon = (name) => '<i class="fa-solid fa-' + String(name).replace(/[^a-z0-9-]/gi, '') + '" aria-hidden="true"></i>';
+  const nav = {
+    "/pocetna/": "house",
+    "/kasa/": "cash-register",
+    "/artikli/": "boxes-stacked",
+    "/izdati-racuni/": "receipt",
+    "/izvestaji/": "chart-column",
+    "/podesavanja/": "gear",
+    "/firma/": "building",
+    "/administracija/": "users"
+  };
   const keys = { products: "mono_products_", carts: "mono_carts_", completed: "mono_completed_" };
   let username = "";
   let currentUser = null;
