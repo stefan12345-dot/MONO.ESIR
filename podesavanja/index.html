@@ -46,7 +46,7 @@ run("cert-delete","cert-state",()=>api("/api/pu/certificate","DELETE"),"Uklonjen
 $("pu-test").onclick=test;
 try{const d=await api("/api/receipt-settings");(document.querySelector('[name=look][value="'+d.template+'"]')||document.querySelector("[name=look]")).checked=true;$("look-header").value=d.header;$("look-footer").value=d.footer;$("look-save").disabled=false;}catch(err){$("look-state").textContent=err.message;}
 draw();
-try{await load2();if($("key-saved").textContent.startsWith("Sačuvan ključ:"))test();else $("state").textContent="Nije povezano — unesite API ključ.";}
+try{await load2();$("state").textContent=$("key-saved").textContent.startsWith("Sačuvan ključ:")?"Ključ je sačuvan — kliknite „Testiraj vezu” kada želite proveru.":"Nije povezano — unesite API ključ.";}
 catch(err){$("key-state").textContent=err.message;$("state").textContent="Podešavanja nisu učitana: "+err.message;}
 })();
 </script></body></html>
