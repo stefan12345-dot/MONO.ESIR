@@ -113,7 +113,7 @@
   }
   function money(n) { return (Number(n)||0).toLocaleString("sr-RS",{minimumFractionDigits:2,maximumFractionDigits:2})+" RSD"; }
   function escapeHtml(s) { return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
-  let receiptSettings={template:"obican",header:"",footer:""};
+  let receiptSettings={template:"obican",header:"",footer:"",paperWidth:80};
   async function init(active) {
     const res=await fetch("/api/auth/me",{credentials:"same-origin",cache:"no-store"});
     if(res.status===401){location.replace("/");return false;}
@@ -207,7 +207,22 @@
       for(const b of blocks){if(b.img){x.imageSmoothingEnabled=false;x.drawImage(img,(w-280)/2,y+8,280,280);}else{x.font=font(b.weight);x.textAlign=b.align==="center"?"center":"left";const left=b.align==="center"?w/2:b.align==="journal"?(w-jw)/2:pad;b.rows.forEach((line,index)=>x.fillText(line,left,y+8+index*step));}y+=height(b);}
       x.strokeStyle="#000";if(tpl==="linije"){x.setLineDash([10,6]);x.lineWidth=3;x.strokeRect(10,10,w-20,total-20);x.setLineDash([]);}if(tpl==="istaknut"){x.lineWidth=5;x.strokeRect(6,6,w-12,total-12);x.lineWidth=2;x.strokeRect(15,15,w-30,total-30);}return c;
     }
-    box.querySelector('[data-a="print"]').onclick=()=>window.print();
+    box.querySelector('[data-a="print"]').onclick=async()=>{
+      const image=box.querySelector(".fiscal-original-qr img");
+      const width=Number(receiptSettings.paperWidth)===58?58:80;
+      let style=document.getElementById("mono-print-page-style");
+      if(!style){style=document.createElement("style");style.id="mono-print-page-style";document.head.appendChild(style);}
+      style.textContent="@media print{@page{size:"+width+"mm auto;margin:0} .receipt{width:"+width+"mm!important;max-width:"+width+"mm!important} .fiscal-paper{width:"+(width-4)+"mm!important;max-width:"+(width-4)+"mm!important;padding:1mm!important;box-sizing:border-box!important} .fiscal-original-qr img{width:"+(width===58?43:52)+"mm!important;height:auto!important;max-width:100%!important;display:block!important;margin:2mm auto!important;image-rendering:auto;print-color-adjust:exact;-webkit-print-color-adjust:exact}}";
+      if(image){
+        try{if(!image.complete)await new Promise((resolve,reject)=>{image.onload=resolve;image.onerror=reject;});if(image.decode)await image.decode();}
+        catch(e){alert("QR kod nije učitan. Sačekajte da se prikaže u pregledu računa pa pokušajte ponovo.");return;}
+      }
+      await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+      const cleanup=()=>{window.removeEventListener("afterprint",cleanup);style.textContent="";};
+      window.addEventListener("afterprint",cleanup,{once:true});
+      window.print();
+      setTimeout(cleanup,30000);
+    };
     box.querySelector('[data-a="pdf-open"]').onclick=()=>{if(pdf)window.open(pdf,"_blank","noopener");};
     box.querySelector('[data-a="png"]').onclick=async()=>{try{const a=document.createElement("a");a.href=(await canvas()).toDataURL("image/png");a.download=name+".png";a.click();}catch(error){alert("Slika nije sačuvana. Ako QR slika dolazi sa drugog domena, otvorite originalni PDF fiskalnog računa.");}};
     box.querySelector('[data-a="pdf"]').onclick=async()=>{if(!window.jspdf)return alert("PDF biblioteka nije učitana. Proverite internet vezu.");try{const c=await canvas(),h=80*c.height/c.width,pdfDoc=new window.jspdf.jsPDF({unit:"mm",format:[80,h],orientation:h>=80?"p":"l"});pdfDoc.addImage(c.toDataURL("image/png"),"PNG",0,0,80,h);pdfDoc.save(name+".pdf");}catch(error){alert("PDF kopija nije sačuvana. Otvorite originalni PDF fiskalnog računa.");}};
