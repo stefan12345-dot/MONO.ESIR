@@ -301,7 +301,9 @@ app.get("/api/receipt-settings", async (req, res) => {
     const database = await getDatabase();
     const result = await database.execute({ sql: "SELECT template, header, footer FROM receipt_settings WHERE user_id = ?", args: [userId] });
     const row = result.rows[0];
-    return res.json({ template: row?.template || "obican", header: row?.header || "", footer: row?.footer || "" });
+    await database.execute("CREATE TABLE IF NOT EXISTS receipt_print_settings (user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, paper_width INTEGER NOT NULL DEFAULT 80 CHECK (paper_width IN (58, 80)))");
+    const printResult = await database.execute({ sql: "SELECT paper_width FROM receipt_print_settings WHERE user_id = ?", args: [userId] });
+    return res.json({ template: row?.template || "obican", header: row?.header || "", footer: row?.footer || "", paperWidth: Number(printResult.rows[0]?.paper_width || 80) });
   } catch (error) {
     console.error("Receipt settings error:", error.message);
     return jsonError(res, 500, "Nije moguće učitati izgled računa.");
@@ -315,6 +317,8 @@ app.put("/api/receipt-settings", async (req, res) => {
     const template = String(req.body?.template || "");
     const header = String(req.body?.header || "").replace(/\r\n/g, "\n").trim();
     const footer = String(req.body?.footer || "").replace(/\r\n/g, "\n").trim();
+    const paperWidth = Number(req.body?.paperWidth || 80);
+    if (![58, 80].includes(paperWidth)) return jsonError(res, 400, "Širina rolne mora biti 58 ili 80 mm.");
     if (!RECEIPT_TEMPLATES.includes(template)) return jsonError(res, 400, "Nepoznat šablon.");
     if (header.length > 300 || footer.length > 300) return jsonError(res, 400, "Zaglavlje i podnožje mogu imati najviše 300 karaktera.");
     const database = await getDatabase();
@@ -323,7 +327,9 @@ app.put("/api/receipt-settings", async (req, res) => {
             ON CONFLICT(user_id) DO UPDATE SET template = excluded.template, header = excluded.header, footer = excluded.footer, updated_at = CURRENT_TIMESTAMP`,
       args: [userId, template, header, footer]
     });
-    return res.json({ template, header, footer });
+    await database.execute("CREATE TABLE IF NOT EXISTS receipt_print_settings (user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, paper_width INTEGER NOT NULL DEFAULT 80 CHECK (paper_width IN (58, 80)))");
+    await database.execute({ sql: "INSERT INTO receipt_print_settings (user_id, paper_width) VALUES (?, ?) ON CONFLICT(user_id) DO UPDATE SET paper_width = excluded.paper_width", args: [userId, paperWidth] });
+    return res.json({ template, header, footer, paperWidth });
   } catch (error) {
     console.error("Receipt settings error:", error.message);
     return jsonError(res, 500, "Izgled računa nije sačuvan.");
