@@ -208,20 +208,48 @@
       x.strokeStyle="#000";if(tpl==="linije"){x.setLineDash([10,6]);x.lineWidth=3;x.strokeRect(10,10,w-20,total-20);x.setLineDash([]);}if(tpl==="istaknut"){x.lineWidth=5;x.strokeRect(6,6,w-12,total-12);x.lineWidth=2;x.strokeRect(15,15,w-30,total-30);}return c;
     }
     box.querySelector('[data-a="print"]').onclick=async()=>{
-      const image=box.querySelector(".fiscal-original-qr img");
+      const paper=box.querySelector(".fiscal-paper");
+      const image=paper?.querySelector(".fiscal-original-qr img");
       const width=Number(receiptSettings.paperWidth)===58?58:80;
-      let style=document.getElementById("mono-print-page-style");
-      if(!style){style=document.createElement("style");style.id="mono-print-page-style";document.head.appendChild(style);}
-      style.textContent="@media print{@page{size:"+width+"mm auto;margin:0} html,body,.receipt-modal,.receipt-modal[open],.receipt-modal .modal-body,.receipt{width:"+width+"mm!important;max-width:"+width+"mm!important;margin:0!important;padding:0!important;overflow:visible!important;box-sizing:border-box!important} .fiscal-paper{display:block!important;width:"+(width-4)+"mm!important;max-width:"+(width-4)+"mm!important;margin:0 auto!important;padding:1mm!important;box-sizing:border-box!important;overflow:visible!important;border:0!important;box-shadow:none!important;border-radius:0!important} .fiscal-original-journal{display:block!important;width:100%!important;max-width:100%!important;margin:0!important;padding:0!important;font-family:Courier New,monospace!important;font-size:"+(width===58? "9px":"10px")+"!important;line-height:1.3!important;white-space:pre-wrap!important;overflow-wrap:anywhere!important;word-break:normal!important} .fiscal-original-qr{margin:2mm 0!important;break-inside:avoid!important;page-break-inside:avoid!important} .fiscal-original-qr img{width:"+(width===58?28:38)+"mm!important;height:auto!important;max-width:100%!important;display:block!important;margin:1mm auto!important;image-rendering:auto!important;print-color-adjust:exact;-webkit-print-color-adjust:exact} .receipt-extra,.receipt-signature{font-size:9px!important;line-height:1.3!important}}";
+      if(!paper){alert("Račun nije spreman za štampu.");return;}
       if(image){
-        try{if(!image.complete)await new Promise((resolve,reject)=>{image.onload=resolve;image.onerror=reject;});if(image.decode)await image.decode();}
-        catch(e){alert("QR kod nije učitan. Sačekajte da se prikaže u pregledu računa pa pokušajte ponovo.");return;}
+        try{
+          if(!image.complete||!image.naturalWidth) await new Promise((resolve,reject)=>{
+            const timer=setTimeout(()=>reject(new Error("QR timeout")),12000);
+            image.addEventListener("load",()=>{clearTimeout(timer);resolve();},{once:true});
+            image.addEventListener("error",()=>{clearTimeout(timer);reject(new Error("QR load failed"));},{once:true});
+          });
+          if(image.decode) await image.decode();
+          if(!image.naturalWidth) throw new Error("QR image empty");
+        }catch(e){alert("QR kod nije uspeo da se učita. Sačekajte da se QR prikaže u pregledu, pa pokušajte ponovo.");return;}
       }
-      await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
-      const cleanup=()=>{window.removeEventListener("afterprint",cleanup);style.textContent="";};
-      window.addEventListener("afterprint",cleanup,{once:true});
-      window.print();
-      setTimeout(cleanup,30000);
+      const frame=document.createElement("iframe");
+      frame.setAttribute("title","Priprema računa za štampu");
+      frame.style.cssText="position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden";
+      document.body.appendChild(frame);
+      const doc=frame.contentDocument;
+      doc.open();
+      doc.write('<!doctype html><html><head><meta charset="utf-8"><title>'+escapeHtml(name)+'</title><style>@page{size:'+width+'mm auto;margin:0}*{box-sizing:border-box}html,body{margin:0!important;padding:0!important;width:'+width+'mm!important;background:#fff!important;color:#000!important}.fiscal-paper{display:block!important;width:'+(width-4)+'mm!important;max-width:'+(width-4)+'mm!important;margin:0 auto!important;padding:1mm!important;border:0!important;border-radius:0!important;box-shadow:none!important;overflow:visible!important;background:#fff!important}.fiscal-original-journal{display:block!important;width:100%!important;margin:0!important;padding:0!important;font: '+(width===58?'9':'10')+'px/1.3 "Courier New",monospace!important;white-space:pre-wrap!important;overflow-wrap:anywhere!important;word-break:normal!important;color:#000!important}.fiscal-original-qr{display:block!important;text-align:center!important;margin:2mm 0!important;break-inside:avoid!important;page-break-inside:avoid!important}.fiscal-original-qr img{display:block!important;width:'+(width===58?28:38)+'mm!important;height:auto!important;max-width:100%!important;margin:1mm auto!important;image-rendering:auto!important}.receipt-extra,.receipt-signature{font-size:9px!important;line-height:1.3!important;color:#000!important}a{color:#000!important;text-decoration:none!important}p{margin:1mm 0!important;font-size:8px!important;text-align:center!important}</style></head><body>'+paper.outerHTML+'</body></html>');
+      doc.close();
+      try{
+        const printImage=doc.querySelector(".fiscal-original-qr img");
+        if(printImage){
+          if(!printImage.complete||!printImage.naturalWidth) await new Promise((resolve,reject)=>{
+            const timer=setTimeout(()=>reject(new Error("QR print timeout")),15000);
+            printImage.onload=()=>{clearTimeout(timer);resolve();};
+            printImage.onerror=()=>{clearTimeout(timer);reject(new Error("QR print image failed"));};
+          });
+          if(printImage.decode) await printImage.decode();
+          if(!printImage.naturalWidth) throw new Error("QR missing in print frame");
+        }
+        await new Promise(resolve=>setTimeout(resolve,250));
+        frame.contentWindow.focus();
+        frame.contentWindow.print();
+      }catch(e){
+        alert("Štampa nije pokrenuta jer QR kod nije dostupan u dokumentu za štampu. Proverite da li se QR vidi u pregledu računa.");
+      }finally{
+        setTimeout(()=>frame.remove(),1500);
+      }
     };
     box.querySelector('[data-a="pdf-open"]').onclick=()=>{if(pdf)window.open(pdf,"_blank","noopener");};
     box.querySelector('[data-a="png"]').onclick=async()=>{try{const a=document.createElement("a");a.href=(await canvas()).toDataURL("image/png");a.download=name+".png";a.click();}catch(error){alert("Slika nije sačuvana. Ako QR slika dolazi sa drugog domena, otvorite originalni PDF fiskalnog računa.");}};
